@@ -1,0 +1,79 @@
+
+/* Includes ------------------------------------------------------------------*/
+#include "ti_msp_dl_config.h"
+
+/* Private includes ----------------------------------------------------------*/
+/* USER CODE BEGIN Includes */
+
+/* USER CODE END Includes */
+
+/* USER CODE BEGIN PD */
+#define DEBOUNCE_MS 50
+/* USER CODE END PD */
+
+/* USER CODE BEGIN PV */
+volatile uint32_t g_msTicks = 0;   // Milisegundos desde el arranque
+static uint32_t lastKeyTick = 0;
+static uint32_t lastBtnTick = 0;
+/* USER CODE END PV */
+
+/* USER CODE BEGIN PFP */
+uint32_t millis(void);
+/* USER CODE END PFP */
+
+
+/**
+ * @brief  The application entry point.
+ * @retval int
+ */
+int main(void)
+{
+    SYSCFG_DL_init();   /* Reloj, GPIO y SysTick, todo lo configurado en GPIO_Interrupt.syscfg */
+    NVIC_EnableIRQ(BUTTONS_INT_IRQN);   // Sin esto, GROUP1_IRQHandler() nunca se ejecuta
+
+    /* Infinite loop */
+    while (1) {
+        __WFI();   // Dormir hasta la siguiente interrupción
+    }
+}
+
+/* USER CODE BEGIN*/
+void SysTick_Handler(void)
+{
+    g_msTicks++;
+}
+
+uint32_t millis(void)
+{
+    return g_msTicks;
+}
+
+void GROUP1_IRQHandler(void)
+{
+    switch (DL_Interrupt_getPendingGroup(DL_INTERRUPT_GROUP_1))         // 1. ¿Qué periférico del grupo?
+    {
+        case BUTTONS_INT_IIDX:                                     //    GPIOA
+        {
+            uint32_t pending = DL_GPIO_getEnabledInterruptStatus(       // 2. ¿Qué pines? (MIS)
+                    BUTTONS_PORT, BUTTONS_ButtonInterrupt_PIN | BUTTONS_AUX_PIN);
+            DL_GPIO_clearInterruptStatus(BUTTONS_PORT, pending);   // 3. Limpiar sus banderas
+            
+            uint32_t now = millis();
+            if ((pending & BUTTONS_ButtonInterrupt_PIN) && (now - lastKeyTick) > DEBOUNCE_MS)
+            {
+                lastKeyTick = now;
+                DL_GPIO_togglePins(LEDS_PORT, LEDS_BLUE_PIN);
+            }
+
+            if ((pending & BUTTONS_AUX_PIN) && (now - lastBtnTick) > DEBOUNCE_MS)
+            {
+                lastBtnTick = now;
+                DL_GPIO_togglePins(LEDS_PORT, LEDS_EXT_PIN);
+            }
+            break;
+        }
+        default:                                                    // COMP, TRNG… (no se usan)
+            break;
+    }
+}
+/* USER CODE END*/
