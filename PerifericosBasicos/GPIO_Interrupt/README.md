@@ -24,6 +24,7 @@
 - [Implementación de la Interrupción](#implementación-de-la-interrupción)
   - [Habilitar la interrupción en el NVIC](#habilitar-la-interrupción-en-el-nvic)
   - [Estructura de `GROUP1_IRQHandler()`](#estructura-de-group1_irqhandler)
+  - [Callback común](#callback-común)
   - [1. ISR Básica (Sin Anti-Rebote)](#1-isr-básica-sin-anti-rebote)
   - [2. Anti-Rebote con `millis()` dentro de la ISR](#2-anti-rebote-con-millis-dentro-de-la-isr)
   - [3. Procesamiento Diferido con Banderas](#3-procesamiento-diferido-con-banderas)
@@ -43,7 +44,7 @@ Se usan dos botones, cada uno con su LED:
 - El botón integrado de la **WeAct MSPM0G3507 Core Board** (`PA18`, activo en alto) invierte el LED azul integrado (`PA0`).
 - Un botón externo en `PA23` (activo en bajo, con *pull-up* interna) invierte un LED externo (`PA14`).
 
-Es el equivalente del **EXTI** de STM32. Cambian tres cosas importantes: no hay un periférico EXTI aparte (cada puerto GPIO tiene sus propias banderas), todas las interrupciones de GPIO llegan por **un solo vector** (`GROUP1_IRQHandler`) y SysConfig **no** habilita la interrupción en el NVIC: eso lo haces tú.
+Es el equivalente del **EXTI** de STM32. Cambian tres cosas importantes: no hay un periférico EXTI aparte (cada puerto GPIO tiene sus propias banderas), todas las interrupciones de GPIO llegan por **un solo vector** (`GROUP1_IRQHandler`) y SysConfig **no** habilita la interrupción en el NVIC: eso lo haces tú. Para que el código se lea igual que en STM32, la ISR llama a un *callback* común, `GPIO_EXTI_Callback()`, que hace el papel de `HAL_GPIO_EXTI_Callback()`.
 
 >[!Tip]
 >Este tutorial parte del [ButtonToggleLed](/PerifericosBasicos/ButtonToggleLed/README.md). Si no lo has hecho, empieza por ahí: aquí no se repiten la lectura con `DL_GPIO_readPins()`, el rebote ni el contador `millis()` con SysTick.
@@ -54,6 +55,7 @@ Es el equivalente del **EXTI** de STM32. Cambian tres cosas importantes: no hay 
 - ✅ Habilitación de la interrupción en el **NVIC** con `NVIC_EnableIRQ()`.
 - ✅ Un único vector compartido (`GROUP1_IRQHandler`) para varios pines.
 - ✅ Lectura y limpieza de las banderas de interrupción de cada pin.
+- ✅ *Callback* común por pin (`GPIO_EXTI_Callback()`), igual que `HAL_GPIO_EXTI_Callback()` en STM32.
 - ✅ Anti-rebote con `millis()` y patrón de **procesamiento diferido** con banderas `volatile`.
 - ✅ Bajo consumo: la CPU duerme con `__WFI()` mientras no pasa nada.
 
@@ -284,11 +286,11 @@ void GROUP1_IRQHandler(void)
                 BUTTONS_PORT, BUTTONS_ButtonInterrupt_PIN | BUTTONS_AUX_PIN);
             DL_GPIO_clearInterruptStatus(BUTTONS_PORT, pending);    // 3. Limpiar sus banderas
 
-            if (pending & BUTTONS_ButtonInterrupt_PIN) {
-                // PA18
+            if (pending & BUTTONS_ButtonInterrupt_PIN) {            // 4. Un callback por pin
+                GPIO_EXTI_Callback(BUTTONS_ButtonInterrupt_PIN);    //    PA18
             }
             if (pending & BUTTONS_AUX_PIN) {
-                // PA23
+                GPIO_EXTI_Callback(BUTTONS_AUX_PIN);                //    PA23
             }
             break;
         }
@@ -301,38 +303,42 @@ void GROUP1_IRQHandler(void)
 1. `DL_Interrupt_getPendingGroup()` devuelve qué miembro del grupo 1 pidió la interrupción. Si solo usas GPIOA podrías saltarte este paso, pero así el código no se rompe el día que añadas un comparador.
 2. `DL_GPIO_getEnabledInterruptStatus()` devuelve la máscara de los pines pedidos cuya bandera está a 1 (`MIS`). Igual que `readPins()`, **no devuelve `0`/`1`**: devuelve `DL_GPIO_PIN_18`, `DL_GPIO_PIN_23` o los dos a la vez si se pulsaron juntos.
 3. `DL_GPIO_clearInterruptStatus()` borra esas banderas.
+4. Por cada pin pendiente se llama a `GPIO_EXTI_Callback()` con ese pin. Si se pulsan los dos a la vez, el *callback* se ejecuta dos veces, una por pin.
+
+Los pasos 2 a 4 son lo que hace `HAL_GPIO_EXTI_IRQHandler(GPIO_Pin)` en STM32: comprobar la bandera, limpiarla y llamar a `HAL_GPIO_EXTI_Callback(GPIO_Pin)`. En MSPM0 no existe esa capa, así que la escribes tú dentro de la ISR.
 
 >[!Important]
 >DriverLib **no limpia la bandera por ti** (en STM32, `HAL_GPIO_EXTI_IRQHandler()` sí lo hace). Si no la limpias, el bit de `PA18` sigue a 1 en `MIS`: la próxima vez que pulses `PA23`, `pending` incluirá también `PA18` y el LED azul cambiará sin que lo hayas pulsado.
 
 >[!Warning]
->El nombre **`GROUP1_IRQHandler`** tiene que ser exacto, por el mismo motivo que `SysTick_Handler`: en `startup_mspm0g350x_ticlang.c` es *weak*. Si lo escribes mal, compila sin errores y la primera pulsación cuelga el programa en `Default_Handler()`.
+>El nombre **`GROUP1_IRQHandler`** tiene que ser exacto, por el mismo motivo que `SysTick_Handler`: en `startup_mspm0g350x_ticlang.c` es *weak*. Si lo escribes mal, compila sin errores y la primera pulsación cuelga el programa en `Default_Handler()`. El nombre del *callback*, en cambio, es libre: solo lo llama tu ISR.
 
 >[!Note]
 >SysConfig también genera `BUTTONS_ButtonInterrupt_IIDX` y `BUTTONS_AUX_IIDX`, pensadas para un `switch` sobre `DL_GPIO_getPendingInterrupt()`, que devuelve **un** pin por llamada (el de mayor prioridad). Aquí se usa la máscara porque atiende todos los pines pendientes en una sola entrada a la ISR y la limpieza queda explícita.
 
-## 1. ISR Básica (Sin Anti-Rebote)
-La forma más directa: invertir el LED dentro de la interrupción.
+## Callback común
+En STM32, todas las líneas EXTI terminan en el mismo `HAL_GPIO_EXTI_Callback(GPIO_Pin)`, y dentro se compara `GPIO_Pin` para saber qué botón fue. Aquí se imita con una función propia, declarada antes de `main()`:
 
 ```C
-void GROUP1_IRQHandler(void)
-{
-    switch (DL_Interrupt_getPendingGroup(DL_INTERRUPT_GROUP_1)) {
-        case BUTTONS_INT_IIDX: {
-            uint32_t pending = DL_GPIO_getEnabledInterruptStatus(BUTTONS_PORT,
-                                   BUTTONS_ButtonInterrupt_PIN | BUTTONS_AUX_PIN);
-            DL_GPIO_clearInterruptStatus(BUTTONS_PORT, pending);
+static void GPIO_EXTI_Callback(uint32_t gpioPin);   // Prototipo: la definición está después de main()
+```
 
-            if (pending & BUTTONS_ButtonInterrupt_PIN) {
-                DL_GPIO_togglePins(LEDS_PORT, LEDS_BLUE_PIN);
-            }
-            if (pending & BUTTONS_AUX_PIN) {
-                DL_GPIO_togglePins(LEDS_PORT, LEDS_EXT_PIN);
-            }
-            break;
-        }
-        default:
-            break;
+La ISR de arriba es la misma en las tres implementaciones que siguen: **solo cambia el cuerpo del *callback***. Así el código de aplicación se lee igual que en el [tutorial de EXTI en STM32](https://github.com/Darcko123/STM32/tree/main/PerifericosBasicos/EXTI).
+
+>[!Note]
+>El *callback* se ejecuta **dentro de la ISR**: todo lo que se diga de la duración y las prioridades de `GROUP1_IRQHandler()` vale también para él.
+
+## 1. ISR Básica (Sin Anti-Rebote)
+La forma más directa: invertir el LED en el *callback*.
+
+```C
+static void GPIO_EXTI_Callback(uint32_t gpioPin)
+{
+    if (gpioPin == BUTTONS_ButtonInterrupt_PIN) {
+        DL_GPIO_togglePins(LEDS_PORT, LEDS_BLUE_PIN);
+    }
+    if (gpioPin == BUTTONS_AUX_PIN) {
+        DL_GPIO_togglePins(LEDS_PORT, LEDS_EXT_PIN);
     }
 }
 ```
@@ -344,48 +350,40 @@ void GROUP1_IRQHandler(void)
 Se guarda el instante del último flanco aceptado y se ignoran los que llegan antes de `DEBOUNCE_MS`:
 
 ```C
-static uint32_t lastKeyTick = 0;   // Solo las usa la ISR: no necesitan volatile
+static uint32_t lastKeyTick = 0;   // Solo las usa el callback: no necesitan volatile
 static uint32_t lastBtnTick = 0;
 
-void GROUP1_IRQHandler(void)
+static void GPIO_EXTI_Callback(uint32_t gpioPin)
 {
-    switch (DL_Interrupt_getPendingGroup(DL_INTERRUPT_GROUP_1)) {
-        case BUTTONS_INT_IIDX: {
-            uint32_t pending = DL_GPIO_getEnabledInterruptStatus(BUTTONS_PORT,
-                                   BUTTONS_ButtonInterrupt_PIN | BUTTONS_AUX_PIN);
-            DL_GPIO_clearInterruptStatus(BUTTONS_PORT, pending);
-            uint32_t now = millis();
+    uint32_t now = millis();
 
-            if ((pending & BUTTONS_ButtonInterrupt_PIN) && (now - lastKeyTick > DEBOUNCE_MS)) {
-                lastKeyTick = now;
-                DL_GPIO_togglePins(LEDS_PORT, LEDS_BLUE_PIN);
-            }
-            if ((pending & BUTTONS_AUX_PIN) && (now - lastBtnTick > DEBOUNCE_MS)) {
-                lastBtnTick = now;
-                DL_GPIO_togglePins(LEDS_PORT, LEDS_EXT_PIN);
-            }
-            break;
-        }
-        default:
-            break;
+    if (gpioPin == BUTTONS_ButtonInterrupt_PIN && (now - lastKeyTick) > DEBOUNCE_MS) {
+        lastKeyTick = now;
+        DL_GPIO_togglePins(LEDS_PORT, LEDS_BLUE_PIN);
+    }
+    if (gpioPin == BUTTONS_AUX_PIN && (now - lastBtnTick) > DEBOUNCE_MS) {
+        lastBtnTick = now;
+        DL_GPIO_togglePins(LEDS_PORT, LEDS_EXT_PIN);
     }
 }
 ```
 
+Es línea por línea el `HAL_GPIO_EXTI_Callback()` de la versión STM32, cambiando `HAL_GetTick()` por `millis()` y `HAL_GPIO_TogglePin()` por `DL_GPIO_togglePins()`.
+
 Ya no se cuentan los rebotes al **pulsar**, pero queda un problema: el botón también rebota al **soltarlo**, y esos rebotes incluyen flancos del mismo tipo que el de pulsar. Si mantuviste pulsado más de `DEBOUNCE_MS` (lo normal), el primer rebote al soltar pasa el filtro y el LED vuelve a cambiar. A menudo parece que el botón "no hace nada".
 
 >[!Caution]
->Dentro de `GROUP1_IRQHandler()`, **`millis()` no avanza**. `SysTick_Config()` deja el SysTick en la prioridad más baja del Cortex-M0+ (`3`) y el grupo 1 queda en la más alta (`0`, la de `Default`), así que el SysTick no puede interrumpir a la ISR de GPIO. Leer `millis()` está bien, pero un `while (millis() - inicio < DEBOUNCE_MS)` dentro de la ISR **no termina nunca**. Es el mismo problema que `HAL_Delay()` dentro de un *callback* de EXTI en STM32.
+>Dentro de `GROUP1_IRQHandler()` (y por tanto del *callback*), **`millis()` no avanza**. `SysTick_Config()` deja el SysTick en la prioridad más baja del Cortex-M0+ (`3`) y el grupo 1 queda en la más alta (`0`, la de `Default`), así que el SysTick no puede interrumpir a la ISR de GPIO. Leer `millis()` está bien, pero un `while (millis() - inicio < DEBOUNCE_MS)` dentro del *callback* **no termina nunca**. Es el mismo problema que `HAL_Delay()` dentro de un *callback* de EXTI en STM32.
 
 ## 3. Procesamiento Diferido con Banderas
-La ISR solo **anota** que hubo un flanco y cuándo. El `while (1)` espera a que el botón lleve `DEBOUNCE_MS` sin cambiar y entonces **lee el pin**: si está pulsado, la pulsación es real; si está suelto, eran los rebotes de soltar y se ignoran.
+El *callback* solo **anota** que hubo un flanco y cuándo. El `while (1)` espera a que el botón lleve `DEBOUNCE_MS` sin cambiar y entonces **lee el pin**: si está pulsado, la pulsación es real; si está suelto, eran los rebotes de soltar y se ignoran.
 
 ```C
 #define KEY_IS_PRESSED()   (DL_GPIO_readPins(BUTTONS_PORT, BUTTONS_ButtonInterrupt_PIN) != 0)  // Activo en alto
 #define BTN_IS_PRESSED()   (DL_GPIO_readPins(BUTTONS_PORT, BUTTONS_AUX_PIN) == 0)              // Activo en bajo
 
-volatile bool     g_keyEdge     = false;   // La ISR vio un flanco en PA18
-volatile bool     g_btnEdge     = false;   // La ISR vio un flanco en PA23
+volatile bool     g_keyEdge     = false;   // El callback vio un flanco en PA18
+volatile bool     g_btnEdge     = false;   // El callback vio un flanco en PA23
 volatile uint32_t g_keyEdgeTick = 0;       // Instante del último flanco
 volatile uint32_t g_btnEdgeTick = 0;
 
@@ -413,27 +411,17 @@ int main(void)
     }
 }
 
-void GROUP1_IRQHandler(void)
+static void GPIO_EXTI_Callback(uint32_t gpioPin)
 {
-    switch (DL_Interrupt_getPendingGroup(DL_INTERRUPT_GROUP_1)) {
-        case BUTTONS_INT_IIDX: {
-            uint32_t pending = DL_GPIO_getEnabledInterruptStatus(BUTTONS_PORT,
-                                   BUTTONS_ButtonInterrupt_PIN | BUTTONS_AUX_PIN);
-            DL_GPIO_clearInterruptStatus(BUTTONS_PORT, pending);
-            uint32_t now = millis();
+    uint32_t now = millis();
 
-            if (pending & BUTTONS_ButtonInterrupt_PIN) {
-                g_keyEdgeTick = now;   // Cada rebote reinicia la cuenta
-                g_keyEdge     = true;
-            }
-            if (pending & BUTTONS_AUX_PIN) {
-                g_btnEdgeTick = now;
-                g_btnEdge     = true;
-            }
-            break;
-        }
-        default:
-            break;
+    if (gpioPin == BUTTONS_ButtonInterrupt_PIN) {
+        g_keyEdgeTick = now;   // Cada rebote reinicia la cuenta
+        g_keyEdge     = true;
+    }
+    if (gpioPin == BUTTONS_AUX_PIN) {
+        g_btnEdgeTick = now;
+        g_btnEdge     = true;
     }
 }
 ```
@@ -450,81 +438,136 @@ Flancos ↑:      ↑  ↑                             ↑  ↑
 
 Ventajas frente a la versión 2:
 - Filtra los rebotes al pulsar **y** al soltar.
-- La ISR dura muy poco: no toca los LEDs ni espera nada. Aquí puede ir cualquier tarea larga (enviar por UART, actualizar una pantalla…) sin retrasar otras interrupciones.
+- La ISR dura muy poco: el *callback* no toca los LEDs ni espera nada. En el `while (1)` puede ir cualquier tarea larga (enviar por UART, actualizar una pantalla…) sin retrasar otras interrupciones.
 - No hay ningún `DELAY_MS()`: la CPU pasa casi todo el tiempo dormida en `__WFI()`.
 
 >[!Important]
->Las cuatro variables que comparten la ISR y `main()` deben ser **`volatile`**, por el mismo motivo que `g_msTicks`: las modifica la interrupción y el compilador no lo ve. En la versión 2, `lastKeyTick` y `lastBtnTick` no lo necesitaban porque solo las usaba la ISR.
+>Las cuatro variables que comparten el *callback* y `main()` deben ser **`volatile`**, por el mismo motivo que `g_msTicks`: las modifica la interrupción y el compilador no lo ve. En la versión 2, `lastKeyTick` y `lastBtnTick` no lo necesitaban porque solo las usaba el *callback*.
 
 >[!Tip]
 >Si una pulsación cuenta doble o no cuenta, sube `DEBOUNCE_MS`. Al ser activo en bajo con *pull-up*, `PA23` suele rebotar distinto que `PA18`: si hace falta, usa un tiempo distinto para cada botón.
 
 ## Código completo de `main.c`
-Es la implementación 2: la misma lógica que el `HAL_GPIO_EXTI_Callback()` con anti-rebote del tutorial de EXTI en STM32. Para probar la 1 o la 3, sustituye `GROUP1_IRQHandler()` (y, en la 3, también el `while (1)` y las variables).
+Es la implementación 2: la misma lógica que el `HAL_GPIO_EXTI_Callback()` con anti-rebote del tutorial de EXTI en STM32. Para probar la 1 o la 3, sustituye el cuerpo de `GPIO_EXTI_Callback()` (y, en la 3, también el `while (1)` y las variables). `GROUP1_IRQHandler()` no cambia.
 
 ```C
+/**
+ * @file    main.c
+ * @brief   GPIO_Interrupt: dos botones que invierten dos LEDs por interrupción en la WeAct MSPM0G3507.
+ *
+ * - Botón de la placa (PA18): invierte el LED azul (PA0).
+ * - Botón externo (PA23): invierte el LED externo (PA14).
+ *
+ * GROUP1_IRQHandler() identifica los pines pendientes, limpia sus banderas y
+ * llama a un callback común por cada pin (equivalente a HAL_GPIO_EXTI_Callback()
+ * en STM32). El anti-rebote usa millis(), que cuenta con el SysTick (1 ms).
+ */
+
+/* Includes ------------------------------------------------------------------*/
 #include "ti_msp_dl_config.h"
 
-#define DEBOUNCE_MS 50
+/* Private includes ----------------------------------------------------------*/
+/* USER CODE BEGIN Includes */
 
+/* USER CODE END Includes */
+
+/* USER CODE BEGIN PD */
+#define DEBOUNCE_MS 50
+/* USER CODE END PD */
+
+/* USER CODE BEGIN PV */
 volatile uint32_t g_msTicks = 0;   // Milisegundos desde el arranque
 static uint32_t lastKeyTick = 0;
 static uint32_t lastBtnTick = 0;
+/* USER CODE END PV */
 
-uint32_t millis(void);             // Prototipo: la definición está después de main()
+/* USER CODE BEGIN PFP */
+uint32_t millis(void);
+static void GPIO_EXTI_Callback(uint32_t gpioPin);
+/* USER CODE END PFP */
 
+/**
+ * @brief  The application entry point.
+ * @retval int
+ */
 int main(void)
 {
-    SYSCFG_DL_init();                   // Reloj, GPIO y SysTick, todo lo configurado en GPIO_Interrupt.syscfg
+    SYSCFG_DL_init();   /* Reloj, GPIO y SysTick, todo lo configurado en GPIO_Interrupt.syscfg */
     NVIC_EnableIRQ(BUTTONS_INT_IRQN);   // Sin esto, GROUP1_IRQHandler() nunca se ejecuta
 
+    /* Infinite loop */
     while (1) {
         __WFI();   // Dormir hasta la siguiente interrupción
     }
 }
 
-void SysTick_Handler(void)
-{
-    g_msTicks++;
-}
+/* USER CODE BEGIN 4 */
 
 uint32_t millis(void)
 {
     return g_msTicks;
 }
 
+/**
+ * @brief  Callback ejecutado cuando un pin de BUTTONS detecta un flanco.
+ *         Equivalente a HAL_GPIO_EXTI_Callback() en STM32.
+ * @param  gpioPin: pin que generó la interrupción.
+ * @retval None
+ */
+static void GPIO_EXTI_Callback(uint32_t gpioPin)
+{
+    uint32_t now = millis();
+
+    if (gpioPin == BUTTONS_ButtonInterrupt_PIN && (now - lastKeyTick) > DEBOUNCE_MS)
+    {
+        lastKeyTick = now;
+        DL_GPIO_togglePins(LEDS_PORT, LEDS_BLUE_PIN);
+    }
+
+    if (gpioPin == BUTTONS_AUX_PIN && (now - lastBtnTick) > DEBOUNCE_MS)
+    {
+        lastBtnTick = now;
+        DL_GPIO_togglePins(LEDS_PORT, LEDS_EXT_PIN);
+    }
+}
+
+/* USER CODE END 4 */
+
+/* Interrupt handlers --------------------------------------------------------*/
+/* En STM32 estos viven en stm32xxxx_it.c (EXTIx_IRQHandler -> HAL_GPIO_EXTI_IRQHandler).
+ * Aquí hacemos ese trabajo a mano: ver qué pines están pendientes (MIS), limpiar
+ * sus banderas (DriverLib no lo hace) y llamar al callback por cada pin. */
+
+void SysTick_Handler(void)
+{
+    g_msTicks++;
+}
+
 void GROUP1_IRQHandler(void)
 {
-    switch (DL_Interrupt_getPendingGroup(DL_INTERRUPT_GROUP_1))   // 1. ¿Qué periférico del grupo?
+    switch (DL_Interrupt_getPendingGroup(DL_INTERRUPT_GROUP_1))         // 1. ¿Qué periférico del grupo?
     {
-        case BUTTONS_INT_IIDX:                                    //    GPIOA
+        case BUTTONS_INT_IIDX:                                          //    GPIOA
         {
-            uint32_t pending = DL_GPIO_getEnabledInterruptStatus( // 2. ¿Qué pines? (MIS)
+            uint32_t pending = DL_GPIO_getEnabledInterruptStatus(       // 2. ¿Qué pines? (MIS)
                     BUTTONS_PORT, BUTTONS_ButtonInterrupt_PIN | BUTTONS_AUX_PIN);
-            DL_GPIO_clearInterruptStatus(BUTTONS_PORT, pending);  // 3. Limpiar sus banderas
+            DL_GPIO_clearInterruptStatus(BUTTONS_PORT, pending);        // 3. Limpiar sus banderas
 
-            uint32_t now = millis();
-            if ((pending & BUTTONS_ButtonInterrupt_PIN) && (now - lastKeyTick) > DEBOUNCE_MS)
+            if (pending & BUTTONS_ButtonInterrupt_PIN)                  // 4. Un callback por pin
             {
-                lastKeyTick = now;
-                DL_GPIO_togglePins(LEDS_PORT, LEDS_BLUE_PIN);
+                GPIO_EXTI_Callback(BUTTONS_ButtonInterrupt_PIN);
             }
-
-            if ((pending & BUTTONS_AUX_PIN) && (now - lastBtnTick) > DEBOUNCE_MS)
+            if (pending & BUTTONS_AUX_PIN)
             {
-                lastBtnTick = now;
-                DL_GPIO_togglePins(LEDS_PORT, LEDS_EXT_PIN);
+                GPIO_EXTI_Callback(BUTTONS_AUX_PIN);
             }
             break;
         }
-        default:                                                  // COMP, TRNG… (no se usan)
+        default:                                                        // COMP, TRNG… (no se usan)
             break;
     }
 }
 ```
-
->[!Note]
->El `main.c` del repositorio incluye además marcas `USER CODE BEGIN/END` (al estilo de CubeMX) que aquí se omiten. El código es el mismo.
 
 # Cargar el Programa en la Placa
 Igual que en el [Blink](/PerifericosBasicos/HelloWorld/README.md#cargar-el-programa-en-la-placa), cambiando el nombre del `.out`:
@@ -542,7 +585,7 @@ gdb-multiarch Debug/GPIO_Interrupt.out -ex "target extended-remote :3333" -ex "m
 ```
 
 >[!Tip]
->Con el *breakpoint* en `GROUP1_IRQHandler`, pulsa un botón: el programa se detiene en la ISR. Avanza con `next` hasta después de `getEnabledInterruptStatus()` y escribe `print/x pending` para ver qué pin la disparó (`0x40000` = `PA18`, `0x800000` = `PA23`). Ten en cuenta que mientras el programa está detenido los rebotes se siguen acumulando en `RIS`.
+>Con el *breakpoint* en `GROUP1_IRQHandler`, pulsa un botón: el programa se detiene en la ISR. Avanza con `next` hasta después de `getEnabledInterruptStatus()` y escribe `print/x pending` para ver qué pin la disparó (`0x40000` = `PA18`, `0x800000` = `PA23`). También puedes poner el *breakpoint* en `GPIO_EXTI_Callback` y usar `print/x gpioPin`. Ten en cuenta que mientras el programa está detenido los rebotes se siguen acumulando en `RIS`.
 
 >[!Caution]
 >**No mantengas pulsado el botón de `PA18` al grabar, al pulsar `NRST` ni al conectar la placa.** Es también el pin de invocación del BSL: si está en alto al salir del *reset*, arranca el *bootloader* en lugar de tu programa (ver el [ButtonToggleLed](/PerifericosBasicos/ButtonToggleLed/README.md#cargar-el-programa-en-la-placa)). El botón de `PA23` no tiene este problema.
@@ -552,7 +595,7 @@ gdb-multiarch Debug/GPIO_Interrupt.out -ex "target extended-remote :3333" -ex "m
 - **El flanco lo detecta el hardware.** La polaridad se guarda en `POLARITY31_16` (2 bits por pin: desactivado, subida, bajada o ambos). Al detectar el flanco, el GPIO pone a 1 el bit del pin en `RIS` aunque la CPU esté dormida o haciendo otra cosa. La bandera se queda ahí hasta que la limpias, así que una pulsación no se pierde aunque la ISR tarde en atenderla.
 - **Dos niveles de habilitación.** `IMASK` (lo hace SysConfig con `DL_GPIO_enableInterrupt()`) decide qué pines pueden pedir interrupción, y el NVIC (lo haces tú con `NVIC_EnableIRQ()`) decide si la CPU la atiende. Hacen falta los dos.
 - **Un vector para todos.** Los puertos GPIO, los comparadores y el TRNG comparten `INT_GROUP1`. Agruparlos ahorra entradas en la tabla de vectores del Cortex-M0+, a cambio de que la ISR tenga que averiguar el origen.
-- **Varios flancos, una sola ISR.** Si los dos botones se pulsan a la vez, `getEnabledInterruptStatus()` devuelve los dos bits y se atienden en la misma entrada a la ISR.
+- **Varios flancos, una sola ISR.** Si los dos botones se pulsan a la vez, `getEnabledInterruptStatus()` devuelve los dos bits y se atienden en la misma entrada a la ISR: el *callback* se llama una vez por cada pin.
 - **Prioridades.** El Cortex-M0+ tiene 4 niveles (`0` es la más alta). `SysTick_Config()` pone el SysTick en `3`; el grupo 1 queda en `0` mientras `Interrupt Priority` sea `Default`. Por eso la ISR de GPIO no puede ser interrumpida por el SysTick: si durara más de 1 ms, `millis()` perdería cuentas. Otra razón para mantenerla corta.
 - **`__WFI()` y el SysTick.** En el modo `SLEEP0` (el que configura SysConfig por defecto) el reloj sigue funcionando, así que el SysTick cuenta y despierta la CPU cada 1 ms. Para dormir más profundo habría que prescindir del SysTick (ver Próximas Implementaciones).
 
@@ -563,9 +606,9 @@ gdb-multiarch Debug/GPIO_Interrupt.out -ex "target extended-remote :3333" -ex "m
 | Periférico EXTI (líneas 0-15) | Banderas `RIS`/`IMASK`/`MIS` de cada puerto GPIO | En MSPM0 no hay periférico aparte |
 | `PA0` y `PB0` comparten `EXTI0` | Cada pin de cada puerto tiene su propia bandera | Sin restricción de "una línea, un puerto" |
 | `GPIO_MODE_IT_RISING` / `_FALLING` | `Trigger Polarity` en SysConfig → `DL_GPIO_setUpperPinsPolarity()` | |
-| `EXTI0_IRQHandler`, `EXTI15_10_IRQHandler`… | `GROUP1_IRQHandler` (uno para todo) | |
+| `EXTI0_IRQHandler`, `EXTI15_10_IRQHandler`… → `HAL_GPIO_EXTI_IRQHandler(pin)` | `GROUP1_IRQHandler` (uno para todo) | La ISR hace a mano el trabajo de `HAL_GPIO_EXTI_IRQHandler()` |
 | `HAL_GPIO_EXTI_IRQHandler()` limpia `PR` | `DL_GPIO_clearInterruptStatus()` | En MSPM0 la limpias tú |
-| `HAL_GPIO_EXTI_Callback(GPIO_Pin)` | `if (pending & BUTTONS_ButtonInterrupt_PIN)` dentro de la ISR | No hay *callback*: escribes la ISR directamente |
+| `HAL_GPIO_EXTI_Callback(GPIO_Pin)` + `if (GPIO_Pin == KEY_Pin)` | `GPIO_EXTI_Callback(gpioPin)` + `if (gpioPin == BUTTONS_ButtonInterrupt_PIN)` | DriverLib no lo trae: lo escribes tú y lo llama la ISR |
 | CubeMX genera `HAL_NVIC_EnableIRQ(EXTI0_IRQn)` | `NVIC_EnableIRQ(BUTTONS_INT_IRQN)` en `main()` | SysConfig no lo genera |
 | `HAL_NVIC_SetPriority(EXTI0_IRQn, 1, 0)` | `Interrupt Priority` en SysConfig | Afecta a todo `INT_GROUP1` |
 | `HAL_GetTick()` | `millis()` (propia) | Ver [ButtonToggleLed](/PerifericosBasicos/ButtonToggleLed/README.md#contador-de-milisegundos-con-systick) |
