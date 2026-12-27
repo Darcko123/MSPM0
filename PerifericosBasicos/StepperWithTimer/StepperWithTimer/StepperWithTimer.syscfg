@@ -1,0 +1,59 @@
+/**
+ * These arguments were used when this file was generated. They will be automatically applied on subsequent loads
+ * via the GUI or CLI. Run CLI with '--help' for additional information on how to override these arguments.
+ * @cliArgs --device "MSPM0G350X" --part "Default" --package "VQFN-32(RHB)" --product "mspm0_sdk@2.12.00.08"
+ * @v2CliArgs --device "MSPM0G3507" --package "VQFN-32(RHB)" --product "mspm0_sdk@2.12.00.08"
+ * @versions {"tool":"1.28.0+4712"}
+ */
+
+/**
+ * Import the modules used in this configuration.
+ */
+const GPIO          = scripting.addModule("/ti/driverlib/GPIO", {}, false);
+const GPIO1         = GPIO.addInstance();
+const SYSCTL        = scripting.addModule("/ti/driverlib/SYSCTL");
+const TIMER         = scripting.addModule("/ti/driverlib/TIMER", {}, false);
+const TIMER1        = TIMER.addInstance();
+const ProjectConfig = scripting.addModule("/ti/project_config/ProjectConfig");
+
+/**
+ * Write custom configuration values to the imported modules.
+ */
+GPIO1.$name                         = "STEPPER";
+GPIO1.port                          = "PORTA";
+GPIO1.associatedPins.create(4);
+GPIO1.associatedPins[0].$name       = "IN1";
+GPIO1.associatedPins[0].assignedPin = "5";
+GPIO1.associatedPins[1].$name       = "IN2";
+GPIO1.associatedPins[1].assignedPin = "2";
+GPIO1.associatedPins[2].$name       = "IN3";
+GPIO1.associatedPins[2].assignedPin = "3";
+GPIO1.associatedPins[3].$name       = "IN4";
+GPIO1.associatedPins[3].assignedPin = "4";
+
+const Board                       = scripting.addModule("/ti/driverlib/Board", {}, false);
+Board.peripheral.$assign          = "DEBUGSS";
+Board.peripheral.swclkPin.$assign = "PA20";
+Board.peripheral.swdioPin.$assign = "PA19";
+
+SYSCTL.peripheral.$assign = "SYSCTL";
+
+TIMER1.$name              = "TIMER_DELAY";
+TIMER1.timerClkDiv        = 8;
+TIMER1.timerClkPrescale   = 4;
+TIMER1.timerMode          = "PERIODIC_UP";
+TIMER1.timerPeriod        = "65.536 ms";
+TIMER1.peripheral.$assign = "TIMG0";
+
+ProjectConfig.deviceSpin         = "MSPM0G3507";
+ProjectConfig.migrationCondition = true;
+
+/**
+ * Pinmux solution for unlocked pins/peripherals. This ensures that minor changes to the automatic solver in a future
+ * version of the tool will not impact the pinmux you originally saw.  These lines can be completely deleted in order to
+ * re-solve from scratch.
+ */
+GPIO1.associatedPins[0].pin.$suggestSolution = "PA5";
+GPIO1.associatedPins[1].pin.$suggestSolution = "PA2";
+GPIO1.associatedPins[2].pin.$suggestSolution = "PA3";
+GPIO1.associatedPins[3].pin.$suggestSolution = "PA4";
