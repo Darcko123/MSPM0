@@ -39,8 +39,11 @@
 void delay_us(GPTIMER_Regs *timer, uint16_t us);
 
 /**
- * @brief Configura el tiempo de retardo entre pasos en función de las RPM deseadas.
- * @param rpm Revoluciones por minuto deseadas.
+ * @brief Espera el tiempo entre medios pasos correspondiente a las RPM deseadas.
+ *
+ * Calculado para half-step. En full-step (2048 pasos/rev) debe llamarse dos veces por paso.
+ *
+ * @param rpm Revoluciones por minuto deseadas (mínimo 1; valores menores se tratan como 1).
  */
 void stepper_set_rpm(int rpm);
 
@@ -93,9 +96,9 @@ int main(void)
     while (1)
     {
         // 1. Prueba media vuelta (180 grados) en sentido horario
-        for(int i = 0; i < 512; i++) // 4096 medios pasos para 180 grados
+        for(int i = 0; i < 256; i++) // 256 secuencias x 8 = 2048 medios pasos para 180 grados
         {
-            for(int j = 0; j < 8; j++) // Se itera de 0 a 7 (8 pasos)
+            for(int j = 7; j >= 0; j--) // Se itera de 7 a 0 (8 pasos)
             {
                 stepper_half_drive(j);
                 stepper_set_rpm(13);
@@ -106,10 +109,10 @@ int main(void)
 
 
 
-        // 2. Prueba media vuelta en sentido antihorario (4 pasos)
-        for(int i = 0; i < 512; i++) // 4096 medios pasos para 180 grados
+        // 2. Prueba media vuelta (180 grados) en sentido antihorario
+        for(int i = 0; i < 256; i++) // 256 secuencias x 8 = 2048 medios pasos para 180 grados
         {
-            for(int j = 7; j >= 0; j--)
+            for(int j = 0; j < 8; j++) // Se itera de 0 a 7 (8 pasos)
             {
                 stepper_half_drive(j);
                 stepper_set_rpm(13);
@@ -134,6 +137,31 @@ int main(void)
             reset_stepper_pins();
             DELAY_MS(1000);
         }
+
+        // 5. Prueba full-step: media vuelta (180 grados) en sentido horario
+        for(int i = 0; i < 256; i++) // 256 secuencias x 4 = 1024 pasos completos para 180 grados
+        {
+            for(int j = 3; j >= 0; j--) // Se itera de 3 a 0 (4 pasos)
+            {
+                stepper_full_drive(j);
+                stepper_set_rpm(13); // Dos veces: un paso completo equivale a dos medios pasos
+                stepper_set_rpm(13);
+            }
+        }
+        reset_stepper_pins();
+        DELAY_MS(1000);
+
+        // 6. Prueba full-step: media vuelta (180 grados) en sentido antihorario
+        for(int i = 0; i < 256; i++) // 256 secuencias x 4 = 1024 pasos completos para 180 grados
+        {
+            for(int j = 0; j < 4; j++) // Se itera de 0 a 3 (4 pasos)
+            {
+                stepper_full_drive(j);
+                stepper_set_rpm(13); // Dos veces: un paso completo equivale a dos medios pasos
+                stepper_set_rpm(13);
+            }
+        }
+        reset_stepper_pins();
 
         DELAY_MS(2000);
     }
@@ -168,6 +196,7 @@ void delay_us(GPTIMER_Regs *timer, uint16_t us)
  */
 void stepper_set_rpm (int rpm)
 {
+    if (rpm < 1) rpm = 1; // Evita división por cero y desbordamiento de uint16_t
     delay_us(TIMER_DELAY_INST, 60000000/STEPS_PER_REV/rpm);
 }
 
@@ -253,31 +282,31 @@ void stepper_full_drive(int step)
     switch(step)
     {
     case 0:
-        DL_GPIO_setPins(STEPPER_PORT, STEPPER_IN1_PIN);	// IN1
-        DL_GPIO_setPins(STEPPER_PORT, STEPPER_IN2_PIN);	// IN2
+        DL_GPIO_setPins(STEPPER_PORT, STEPPER_IN1_PIN);	    // IN1
+        DL_GPIO_setPins(STEPPER_PORT, STEPPER_IN2_PIN);	    // IN2
         DL_GPIO_clearPins(STEPPER_PORT, STEPPER_IN3_PIN);	// IN3
         DL_GPIO_clearPins(STEPPER_PORT, STEPPER_IN4_PIN);	// IN4
         break;
 
     case 1:
         DL_GPIO_clearPins(STEPPER_PORT, STEPPER_IN1_PIN);	// IN1
-        DL_GPIO_setPins(STEPPER_PORT, STEPPER_IN2_PIN);	// IN2
-        DL_GPIO_setPins(STEPPER_PORT, STEPPER_IN3_PIN);	// IN3
+        DL_GPIO_setPins(STEPPER_PORT, STEPPER_IN2_PIN);	    // IN2
+        DL_GPIO_setPins(STEPPER_PORT, STEPPER_IN3_PIN);	    // IN3
         DL_GPIO_clearPins(STEPPER_PORT, STEPPER_IN4_PIN);	// IN4
         break;
 
     case 2:
         DL_GPIO_clearPins(STEPPER_PORT, STEPPER_IN1_PIN);	// IN1
         DL_GPIO_clearPins(STEPPER_PORT, STEPPER_IN2_PIN);	// IN2
-        DL_GPIO_setPins(STEPPER_PORT, STEPPER_IN3_PIN);	// IN3
-        DL_GPIO_setPins(STEPPER_PORT, STEPPER_IN4_PIN);	// IN4
+        DL_GPIO_setPins(STEPPER_PORT, STEPPER_IN3_PIN);	    // IN3
+        DL_GPIO_setPins(STEPPER_PORT, STEPPER_IN4_PIN);	    // IN4
         break;
 
     case 3:
-        DL_GPIO_setPins(STEPPER_PORT, STEPPER_IN1_PIN);	// IN1
+        DL_GPIO_setPins(STEPPER_PORT, STEPPER_IN1_PIN);	    // IN1
         DL_GPIO_clearPins(STEPPER_PORT, STEPPER_IN2_PIN);	// IN2
         DL_GPIO_clearPins(STEPPER_PORT, STEPPER_IN3_PIN);	// IN3
-        DL_GPIO_setPins(STEPPER_PORT, STEPPER_IN4_PIN);	// IN4
+        DL_GPIO_setPins(STEPPER_PORT, STEPPER_IN4_PIN);	    // IN4
         break;
     }
 }
@@ -294,27 +323,14 @@ void stepper_full_drive(int step)
  */
 void stepper_step_angle (float angle, int direction, int rpm) //direction-> 0 for CK, 1 for CCK
 {
-    float anglepersequence = 360.0 / 512.0;
-    int numberofsequences = (int) (angle/anglepersequence);
+    static int phase = 0; // Se conserva entre llamadas para no perder pasos si no se completa una secuencia
+    int steps = (int)(angle * STEPS_PER_REV / 360.0f + 0.5f); // Redondeo al medio paso más cercano
 
-    for (int seq=0; seq<numberofsequences; seq++)
+    for (int i = 0; i < steps; i++)
     {
-        if (direction == 0)  // for clockwise
-        {
-            for (int step=7; step>=0; step--)
-            {
-                stepper_half_drive(step);
-                stepper_set_rpm(rpm);
-            }
-        }
-        else if (direction == 1)  // for anti-clockwise
-        {
-            for (int step=0; step<=7; step++)
-            {
-                stepper_half_drive(step);
-                stepper_set_rpm(rpm);
-            }
-        }
+        phase = (phase + (direction == CLOCKWISE ? 7 : 1)) % 8; // +7 equivale a -1 (módulo 8)
+        stepper_half_drive(phase);
+        stepper_set_rpm(rpm);
     }
 }
 
