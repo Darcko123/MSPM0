@@ -1,12 +1,12 @@
 /**
- * @file main.c
- * @author your name (you@domain.com)
- * @brief 
- * @version 0.1
- * @date 2026-12-26
- * 
- * @copyright Copyright (c) 2026
- * 
+ * @file    main.c
+ * @brief   StepperWithTimer: control de un motor paso a paso 28BYJ-48 (driver ULN2003) en la WeAct MSPM0G3507.
+ *
+ * - Bobinas: IN1 = PA5, IN2 = PA6, IN3 = PA3, IN4 = PA4.
+ * - TIMER_DELAY (TIMG0): cuenta en microsegundos y fija el tiempo entre pasos según las RPM.
+ *
+ * El programa repite una secuencia de pruebas en half-step y full-step, girando
+ * en sentido horario y antihorario.
  */
 
 #include "ti_msp_dl_config.h"
