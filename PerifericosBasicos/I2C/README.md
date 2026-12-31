@@ -83,7 +83,7 @@ La mayoría de los módulos para aficionados (acelerómetros, sensores de temper
 
 **Pasos generales para hablar con un dispositivo I2C**
 1. En SysConfig, añade un módulo `I2C` como maestro y elige los pines SCL y SDA ([paso 2](#2-configurar-el-i2c)).
-2. Conecta SCL, SDA, alimentación y GND, con resistencias *pull-up* si el módulo no las trae ([paso 7](#7-conexiones-físicas)).
+2. Conecta SCL, SDA, alimentación y GND, con resistencias *pull-up* si el módulo no las trae ([paso 7](#7-conexiones-físicas)). La mayoría de los módulos las traen. Para comprobarlo, mide con un multímetro la resistencia entre `VCC` y `SDA` con el módulo desconectado: entre 1 y 10 kΩ, las lleva.
 3. Averigua la dirección del dispositivo con el [escáner](#escáner-del-bus-i2c).
 4. Busca en su hoja de datos qué **registro** contiene lo que quieres y léelo con [`I2C_Mem_Read()`](#funciones-de-acceso-a-registros).
 
@@ -91,7 +91,7 @@ La mayoría de los módulos para aficionados (acelerómetros, sensores de temper
 >La función que mueve los datos, `I2C_Transfer()`, es larga porque DriverLib no trae una equivalente. **No hace falta entenderla para usarla**: cópiala tal cual, haz funcionar el escáner y vuelve a ella más adelante.
 
 >[!Important]
->Los proyectos de este tutorial **todavía no están en el repositorio**. Aquí tienes el código completo y la configuración para crearlos tú, a partir del [paso 1](#1-crear-el-proyecto). Los comandos para grabar funcionan una vez creados y compilados en la carpeta `PerifericosBasicos/I2C/`.
+>Los proyectos de este tutorial **todavía no están en el repositorio**. Aquí tienes el código completo y la configuración para crearlos tú, a partir del [paso 1](#1-crear-el-proyecto). Compila cada proyecto antes de grabarlo.
 
 >[!Tip]
 >Si algún término no te suena, búscalo en el [glosario](/PerifericosBasicos/README.md#glosario).
@@ -110,7 +110,7 @@ La mayoría de los módulos para aficionados (acelerómetros, sensores de temper
 - [MSPM0 SDK 2.12.00.08](https://www.ti.com/tool/MSPM0-SDK) y [SysConfig 1.28.0](https://www.ti.com/tool/SYSCONFIG).
 - Placa WeAct MSPM0G3507 Core Board V1.0 (MSPM0G3507SRHBR, VQFN-32).
 - WCH-LinkE en modo DAP y [TI OpenOCD](https://www.ti.com/tool/download/CCSTUDIO-OPENOCD) 1.5.2 (igual que en el [Blink](/PerifericosBasicos/HelloWorld/README.md#cargar-el-programa-en-la-placa)).
-- Convertidor USB a TTL de 3,3 V y una terminal serial (igual que en el [UART](/PerifericosBasicos/UART/README.md#6-terminal-serial)).
+- Una terminal serial en el PC (igual que en el [UART](/PerifericosBasicos/UART/README.md#6-terminal-serial)). Usa el mismo cable USB-C de la placa.
 - **Al menos un dispositivo I2C de 3,3 V** (sensor, pantalla OLED, RTC…). `I2C_Mem_Polling` e `I2C_Mem_IT` necesitan un **MPU6050**.
 - 2 resistencias de 4,7 kΩ, si el módulo no incluye *pull-ups*.
 - Protoboard, cables y cable USB-C para alimentar la placa.
@@ -145,7 +145,7 @@ Las salidas I2C son de drenador abierto: los dispositivos solo pueden llevar la 
 Un sensor como el MPU6050 organiza sus datos en **registros** numerados. Para acceder a uno hay que indicar primero su número:
 
 ```
-S = START   Sr = START repetido   P = STOP   W/R = escritura/lectura
+S = START (empieza)   Sr = START repetido   P = STOP (termina)   W/R = escritura/lectura
 
 Escribir:       S [dirección+W] [registro] [dato] P
 Leer:           S [dirección+W] [registro] Sr [dirección+R] [dato] P
@@ -154,7 +154,7 @@ Escáner:        S [dirección+W] P
 ```
 
 - **Leer requiere dos pasos**: escribir el número de registro y después leer su contenido.
-- El **START repetido** cambia de escritura a lectura sin liberar el bus.
+- El **START repetido** cambia de escritura a lectura sin liberar el bus, es decir, sin terminar la conversación con un STOP.
 - En una ráfaga, el MPU6050 **avanza solo al registro siguiente** después de cada byte.
 
 >[!Note]
@@ -206,6 +206,9 @@ Sigue los pasos 1 a 4 del [Blink](/PerifericosBasicos/HelloWorld/README.md#confi
   No te olvides de cambiar el encapsulado a **`VQFN-32(RHB)`** y de bajar la optimización a **`0`**.
 
   Copia también [`ANSII_Codes.h`](/PerifericosBasicos/UART/UART_SendData_Polling/ANSII_Codes.h) (los códigos de color para la terminal) en la carpeta del proyecto, junto a `main.c`.
+
+  >[!Note]
+  >CCS guarda el proyecto nuevo en su *workspace*, no en la carpeta del repositorio. Para grabarlo usa el comando `openocd` desde la carpeta del proyecto ([cómo encontrarla](/PerifericosBasicos/HelloWorld/README.md#1-importar-el-proyecto-base)): `flash.sh` solo ve los proyectos que están dentro de `PerifericosBasicos/`.
 
 ## 2. Configurar el I2C
   - En SysConfig, en la columna izquierda, busca `MSPM0 Driver Library` > `I2C` y haz clic en `ADD`.
@@ -294,11 +297,7 @@ Compila con `Ctrl + B`. En `Debug/syscfg/ti_msp_dl_config.h` aparecen las macros
   | `3V3` | `VCC` |
   | `GND` | `GND` |
 
-  | WeAct MSPM0G3507 | Convertidor USB-TTL |
-  |---|---|
-  | `PA10` (TX) | `RX` |
-  | `PA11` (RX) | `TX` |
-  | `GND` | `GND` |
+  La terminal usa el propio **cable USB-C** de la placa: no hay que conectar nada más (ver el [UART](/PerifericosBasicos/UART/README.md#5-conexiones-físicas)).
 
   En el MPU6050, conecta además `AD0` a `GND` para usar la dirección `0x68`, o a 3,3 V para usar `0x69`.
 
@@ -775,8 +774,8 @@ El MPU6050 conserva el registro seleccionado después de un STOP y funciona con 
 
 | Registro | Dirección | Uso en el ejemplo |
 |---|---|---|
-| `GYRO_CONFIG` | `0x1B` | `0x00`: rango de ±250 dps (131 LSB/dps) |
-| `ACCEL_CONFIG` | `0x1C` | `0x00`: rango de ±2 g (16384 LSB/g) |
+| `GYRO_CONFIG` | `0x1B` | `0x00`: rango de ±250 dps (131 LSB/dps: una lectura de 131 es 1 grado por segundo) |
+| `ACCEL_CONFIG` | `0x1C` | `0x00`: rango de ±2 g (16384 LSB/g: una lectura de 16384 es 1 g, la gravedad terrestre) |
 | `ACCEL_XOUT_H` | `0x3B` | Primer registro de la ráfaga |
 | `PWR_MGMT_1` | `0x6B` | Bit 6 (`SLEEP`): vale 1 al alimentar el sensor |
 | `WHO_AM_I` | `0x75` | Identificación: `0x68` |

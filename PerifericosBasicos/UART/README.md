@@ -61,11 +61,11 @@ El **UART** es el periférico que envía y recibe datos **bit a bit** por dos ca
 
 Sirve sobre todo para mostrar mensajes en el PC y así saber qué está haciendo tu programa. También lo usan los módulos GPS y Bluetooth, y es una forma de conectar dos placas entre sí.
 
-Como los PC actuales no tienen un puerto de este tipo, entre la placa y el PC se pone un **convertidor USB a TTL**. En el PC se abre un programa de **terminal serial**, una ventana que muestra lo que llega y envía lo que escribes.
+Como los PC actuales no tienen un puerto de este tipo, entre los dos se pone un **convertidor USB-serie**. La WeAct V1.0 **ya lleva uno** (el chip `CH340X`), así que basta con su cable USB-C. En el PC se abre un programa de **terminal serial**, una ventana que muestra lo que llega y envía lo que escribes.
 
 **Pasos generales para usar el UART**
 1. En SysConfig, añade un módulo `UART` y elige la velocidad (**baud rate**, en bits por segundo) y los pines ([paso 2](#2-configurar-el-uart)).
-2. Conecta TX con RX, RX con TX y GND con GND ([paso 5](#5-conexiones-físicas)).
+2. Conecta la placa al PC con el cable USB-C ([paso 5](#5-conexiones-físicas)).
 3. Abre la terminal en el PC a **la misma velocidad** ([paso 6](#6-terminal-serial)).
 4. En el código, llama a `SYSCFG_DL_init()` y envía los bytes con las funciones de este tutorial.
 
@@ -87,9 +87,8 @@ Como los PC actuales no tienen un puerto de este tipo, entre la placa y el PC se
 - [MSPM0 SDK 2.12.00.08](https://www.ti.com/tool/MSPM0-SDK) y [SysConfig 1.28.0](https://www.ti.com/tool/SYSCONFIG).
 - Placa WeAct MSPM0G3507 Core Board V1.0 (MSPM0G3507SRHBR, VQFN-32).
 - WCH-LinkE en modo DAP y [TI OpenOCD](https://www.ti.com/tool/download/CCSTUDIO-OPENOCD) 1.5.2 (igual que en el [Blink](/PerifericosBasicos/HelloWorld/README.md#cargar-el-programa-en-la-placa)).
-- **Convertidor USB a TTL de 3,3 V** (CH340, CP2102, FT232…).
 - Un programa de terminal serial: `picocom` en Linux (`sudo apt install picocom`) o PuTTY en Windows.
-- Cable USB-C para alimentar la placa.
+- Cable USB-C **de datos**: alimenta la placa y lleva los mensajes al PC.
 
 # UART en MSPM0
 
@@ -188,7 +187,7 @@ Sigue los pasos 1 a 4 del [Blink](/PerifericosBasicos/HelloWorld/README.md#confi
   | `RX Pin` | `PA11` (pin 15) |
 
   >[!Note]
-  >`PA10`/`PA11` son también los pines del *bootloader* (BSL) por UART. Si tu placa los lleva a un puente USB-serie a través del USB-C, puedes usar ese puerto en lugar de un convertidor externo, pero **no conectes los dos a la vez**: habría dos salidas peleando por `PA11`.
+  >`PA10`/`PA11` son también los pines del *bootloader* (BSL) por UART, y los que la WeAct lleva a su convertidor USB-serie. No los cambies, o la terminal no recibirá nada.
 
   >[!Tip]
   >Igual que con el GPIO, usa siempre las macros (`UART_0_INST`) y no `UART0` directamente. Si mañana cambias de UART o de pines en SysConfig, el código sigue igual.
@@ -251,6 +250,18 @@ Compila con `Ctrl + B`. En `Debug/syscfg/ti_msp_dl_config.h` aparecen las macros
   - Los pines no se configuran como GPIO (`initDigitalOutput`) sino como **función de periférico**: el IOMUX conecta `PA10` y `PA11` directamente al UART0. Es el equivalente a la *Alternate Function* de STM32.
 
 ## 5. Conexiones Físicas
+Conecta el **cable USB-C** de la placa al PC. No hace falta nada más: dentro de la WeAct V1.0, `PA10` y `PA11` ya están unidos a un convertidor USB-serie `CH340X`.
+
+  ```
+  MSPM0G3507                     CH340X
+  PA10 (TX) ────[470 Ω]────────► RX  ─┐
+                                      ├── USB-C ──► PC (/dev/ttyUSB0 o COMx)
+  PA11 (RX) ◄───[470 Ω]───────── TX  ─┘
+  ```
+
+  TX de un lado va a RX del otro: lo que uno transmite, el otro lo recibe.
+
+**¿Y con un convertidor externo?** Solo hace falta si tu placa no lleva uno. En ese caso:
 
   | WeAct MSPM0G3507 | Convertidor USB-TTL |
   |---|---|
@@ -259,19 +270,20 @@ Compila con `Ctrl + B`. En `Debug/syscfg/ti_msp_dl_config.h` aparecen las macros
   | `GND` | `GND` |
   | — | `VCC` / `5V` ❌ **No conectar** |
 
-  TX de un lado va a RX del otro: lo que uno transmite, el otro lo recibe.
+  >[!Warning]
+  >No lo conectes a la WeAct V1.0 mientras uses su USB-C: habría dos salidas (la del `CH340X` y la del convertidor) peleando por `PA11`.
 
   >[!Caution]
-  >Usa un convertidor de **3,3 V**. Muchos (CH340, FT232) traen un *jumper* para elegir entre 5 V y 3,3 V: ponlo en 3,3 V antes de conectar. `PA10` y `PA11` **no son tolerantes a 5 V** (en el MSPM0G3507 solo lo son `PA0` y `PA1`), así que un convertidor de 5 V puede dañar el pin RX.
+  >Usa un convertidor de **3,3 V**. Muchos (CH340, FT232) traen un *jumper* (un puente de plástico que se cambia de posición) para elegir entre 5 V y 3,3 V: ponlo en 3,3 V antes de conectar. `PA10` y `PA11` **no son tolerantes a 5 V** (en el MSPM0G3507 solo lo son `PA0` y `PA1`), así que un convertidor de 5 V puede dañar el pin RX.
 
   >[!Warning]
-  >No conectes el `VCC` del convertidor: la placa ya se alimenta por el USB-C. El `GND` sí es obligatorio: sin tierra común, los niveles de la señal no tienen referencia y llegan caracteres basura.
+  >No conectes el `VCC` del convertidor si la placa ya tiene alimentación. El `GND` sí es obligatorio: sin tierra común, los niveles de la señal no tienen referencia y llegan caracteres basura.
 
 ## 6. Terminal Serial
 Configura la terminal con los mismos parámetros que SysConfig: **115200 baudios, 8 bits, sin paridad, 1 bit de *stop*, sin control de flujo**.
 
 **Linux (`picocom`)**
-  - Conecta el convertidor y busca su puerto con `ls /dev/ttyUSB* /dev/ttyACM*` (o mira las últimas líneas de `sudo dmesg`). Suele ser `/dev/ttyUSB0`.
+  - Conecta la placa y busca su puerto con `ls /dev/ttyUSB* /dev/ttyACM*` (o mira las últimas líneas de `sudo dmesg`). Suele ser `/dev/ttyUSB0`.
   - Abre la terminal:
     ```bash
     picocom -b 115200 /dev/ttyUSB0
@@ -329,7 +341,7 @@ En este tutorial se usa `receiveDataBlocking()` para recibir, pero **no** `trans
 
 > *as soon as the transmit FIFO or TXDATA register becomes non-empty [...] **or if a receive data is currently ongoing***
 
-Es decir, `BUSY` también se activa mientras el receptor está recibiendo un byte. Si el pin RX no tiene nada conectado (el convertidor sin su `TX` conectado, o RX asignado a un pin libre), la línea queda flotando o en bajo en lugar de en reposo (en alto). El receptor ve bits de *start* y *breaks* que no terminan, `BUSY` no se limpia nunca y el programa se queda atorado **después del primer byte**: en la terminal no aparece nada (o solo un carácter) y el LED nunca enciende.
+Es decir, `BUSY` también se activa mientras el receptor está recibiendo un byte. Si el pin RX no tiene nada conectado (una placa sin convertidor, o RX asignado a un pin libre), la línea queda flotando o en bajo en lugar de en reposo (en alto). El receptor ve bits de *start* y *breaks* que no terminan, `BUSY` no se limpia nunca y el programa se queda atorado **después del primer byte**: en la terminal no aparece nada (o solo un carácter) y el LED nunca enciende.
 
 Así se ve el problema al leer los registros con OpenOCD con el programa atorado:
 
@@ -641,6 +653,8 @@ picocom -b 115200 --imap crcrlf /dev/ttyUSB0
 
 `--imap crcrlf` hace que `picocom` convierta cada `\r` recibido en `\r\n`, para que el eco de cada bloque aparezca en una línea nueva. Escribe `Hola` y pulsa `Enter`: son 5 bytes (`H`, `o`, `l`, `a`, `\r`), el LED cambia de estado y aparece `Hola` en la terminal.
 
+En PuTTY, la opción equivalente es `Terminal` > `Implicit LF in every CR`. Sin ella, cada eco se escribe encima del anterior.
+
 >[!Warning]
 >Este método es bloqueante: el programa se detiene en `UART_Receive()` hasta que llega la cantidad de datos indicada. No es recomendable para aplicaciones en tiempo real o con varias tareas.
 >
@@ -716,9 +730,9 @@ O con el script del repositorio, desde la raíz, que busca el `.out` del proyect
 - Si escribes menos de 5, no pasa nada: `UART_Receive()` sigue esperando hasta completar el bloque.
 
 **Si algo falla**
-- **No aparece nada, pero el LED parpadea**: el programa corre; el problema está en la conexión. Revisa que TX y RX estén cruzados (`PA10` → `RX` del convertidor) y que el `GND` esté conectado. Comprueba también que la terminal está abierta en el puerto correcto.
+- **No aparece nada, pero el LED parpadea**: el programa corre; el problema está en la conexión. Comprueba que la terminal está abierta en el puerto correcto y que el cable USB-C es de datos: si es solo de carga, la placa se enciende pero el puerto no aparece. Con un convertidor externo, revisa que TX y RX estén cruzados y que el `GND` esté conectado.
 - **No aparece nada (o solo un carácter) y el LED nunca enciende**: el programa está atorado esperando el bit `BUSY`. Pasa si usas `DL_UART_Main_transmitDataBlocking()` o `DL_UART_Main_isBusy()` con RX desconectado. Usa la `UART_Transmit()` de este tutorial, que espera EOT (ver [la trampa del bit BUSY](#la-trampa-de-transmitdatablocking-y-el-bit-busy)).
-- **Aparecen caracteres basura**: el baud rate de la terminal no coincide con el de SysConfig (115200), o falta el `GND`.
+- **Aparecen caracteres basura**: el baud rate de la terminal no coincide con el de SysConfig (115200), o falta el `GND` (con un convertidor externo).
 - **El texto sale en escalera**: alguna línea termina solo en `\n`; usa `\r\n`.
 - **El primer carácter sale mal y los demás bien**: añade un `DELAY_MS(5)` después de `SYSCFG_DL_init()` (ver la [estructura del ejemplo](#estructura-del-ejemplo-de-transmisión)).
 - **En recepción se pierden caracteres al pegar texto**: es el *overrun* descrito en la [recepción bloqueante](#recepción-bloqueante). Se soluciona con recepción por interrupción (ver Próximas Implementaciones).

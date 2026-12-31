@@ -83,10 +83,10 @@ Sirve para leer potenciómetros, joysticks, sensores de luz o de temperatura ana
 3. Pide una conversión y espera a que termine.
 4. Lee el resultado, de 0 a 4095, y conviértelo a milivoltios si lo necesitas.
 
-De los pasos 3 y 4 se encarga la función `ADC_Read()` del [primer ejemplo](#ejemplo-1-polling). Los otros tres ejemplos hacen lo mismo de forma más eficiente. **Si estás empezando, haz solo el primero** y vuelve a los demás cuando necesites leer muchas muestras o varios canales.
+De pedir la conversión y leerla se encarga la función `ADC_Read()` del [primer ejemplo](#ejemplo-1-polling), y de pasarla a milivoltios, `ADC_ToMillivolts()`. Los otros tres ejemplos hacen lo mismo de forma más eficiente. **Si estás empezando, haz solo el primero** y vuelve a los demás cuando necesites leer muchas muestras o varios canales.
 
 >[!Important]
->Los proyectos de este tutorial **todavía no están en el repositorio**. Aquí tienes el código completo y la configuración para crearlos tú, a partir del [paso 1](#1-crear-el-proyecto). Los comandos para grabar funcionan una vez creados y compilados en la carpeta `PerifericosBasicos/ADC/`.
+>Los proyectos de este tutorial **todavía no están en el repositorio**. Aquí tienes el código completo y la configuración para crearlos tú, a partir del [paso 1](#1-crear-el-proyecto). Compila cada proyecto antes de grabarlo.
 
 >[!Tip]
 >Si algún término no te suena, búscalo en el [glosario](/PerifericosBasicos/README.md#glosario).
@@ -106,7 +106,7 @@ De los pasos 3 y 4 se encarga la función `ADC_Read()` del [primer ejemplo](#eje
 - [MSPM0 SDK 2.12.00.08](https://www.ti.com/tool/MSPM0-SDK) y [SysConfig 1.28.0](https://www.ti.com/tool/SYSCONFIG).
 - Placa WeAct MSPM0G3507 Core Board V1.0 (MSPM0G3507SRHBR, VQFN-32).
 - WCH-LinkE en modo DAP y [TI OpenOCD](https://www.ti.com/tool/download/CCSTUDIO-OPENOCD) 1.5.2 (igual que en el [Blink](/PerifericosBasicos/HelloWorld/README.md#cargar-el-programa-en-la-placa)).
-- Convertidor USB a TTL de 3,3 V y una terminal serial (igual que en el [UART](/PerifericosBasicos/UART/README.md#6-terminal-serial)).
+- Una terminal serial en el PC (igual que en el [UART](/PerifericosBasicos/UART/README.md#6-terminal-serial)). Usa el mismo cable USB-C de la placa.
 - **Potenciómetro de 10 kΩ**: uno para los tres primeros ejemplos y tres para `ADC_DMA_Multichannel`.
 - Protoboard, cables y cable USB-C para alimentar la placa.
 - Recomendado: multímetro, para comprobar las lecturas y medir la tensión de referencia.
@@ -252,6 +252,9 @@ Sigue los pasos 1 a 4 del [Blink](/PerifericosBasicos/HelloWorld/README.md#confi
 
   No te olvides de cambiar el encapsulado a **`VQFN-32(RHB)`** y de bajar la optimización a **`0`**.
 
+  >[!Note]
+  >CCS guarda el proyecto nuevo en su *workspace*, no en la carpeta del repositorio. Para grabarlo usa el comando `openocd` desde la carpeta del proyecto ([cómo encontrarla](/PerifericosBasicos/HelloWorld/README.md#1-importar-el-proyecto-base)): `flash.sh` solo ve los proyectos que están dentro de `PerifericosBasicos/`.
+
 ## 2. Configurar el ADC
 En SysConfig, en la columna izquierda, busca `MSPM0 Driver Library` > **`ADC12`** y haz clic en `ADD`. Estos campos son **iguales en los cuatro ejemplos**:
 
@@ -326,7 +329,7 @@ Solo para `ADC_DMA` y `ADC_DMA_Multichannel`. El DMA se configura **dentro del m
   | Campo | `ADC_DMA` | `ADC_DMA_Multichannel` | Por qué |
   |---|---|---|---|
   | `Name` | `DMA_CH0` | `DMA_CH0` | Forma la macro `DMA_CH0_CHAN_ID` |
-  | `Address Mode` | `Fixed addr. to Block addr.` | `Block addr. to Block addr.` | Lee siempre `MEMRES0`, o recorre `MEMRES0` a `MEMRES2` |
+  | `Address Mode` | `Fixed addr. to Block addr.` | `Block addr. to Block addr.` | *Fixed*: lee siempre del mismo sitio (`MEMRES0`). *Block*: avanza a la posición siguiente en cada copia (`MEMRES0` a `MEMRES2`, o el buffer) |
   | `Source Length` | `Half Word (2 Bytes)` | **`Word (4 Bytes)`** | Los `MEMRES` están separados 4 bytes |
   | `Destination Length` | `Half Word (2 Bytes)` | `Half Word (2 Bytes)` | El buffer es `uint16_t` |
   | `Transfer Mode` | **`Repeat Single`** | `Single` | Circular, o un bloque por arranque |
@@ -401,11 +404,7 @@ Compila con `Ctrl + B`. En `Debug/syscfg/ti_msp_dl_config.h` aparecen las macros
   | Cursor | `PA25` | `PA25`, `PA24` y `PA22` (uno a cada pin) |
   | Otro extremo | `GND` | `GND` (los tres) |
 
-  | WeAct MSPM0G3507 | Convertidor USB-TTL |
-  |---|---|
-  | `PA10` (TX) | `RX` |
-  | `PA11` (RX) | `TX` |
-  | `GND` | `GND` |
+  La terminal usa el propio **cable USB-C** de la placa: no hay que conectar nada más (ver el [UART](/PerifericosBasicos/UART/README.md#5-conexiones-físicas)).
 
   >[!Note]
   >Un pin del ADC **sin conectar** no lee 0: queda flotando y da valores que cambian solos. Si solo tienes un potenciómetro, une los otros dos canales a `GND` o a `3V3`.
@@ -443,7 +442,8 @@ static void UART_Transmit(UART_Regs *uart, const uint8_t *data, uint16_t size)
     while (!DL_UART_Main_getRawInterruptStatus(uart, DL_UART_MAIN_INTERRUPT_EOT_DONE));
 }
 
-/* Igual que printf(), pero por UART_0. No llamar desde una ISR: el buffer es compartido. */
+/* Igual que printf(), pero por UART_0. No llamar desde una ISR: el buffer es compartido.
+ * Los "..." y va_list permiten pasarle cualquier número de datos, como a printf(). */
 static void UART_Printf(const char *fmt, ...)
 {
     static char buffer[160];
@@ -688,7 +688,7 @@ static void ADC_Start_DMA(ADC12_Regs *adc, volatile uint16_t *data, uint16_t siz
 | ADC | `DMAEN` de `CTL2` | **Se borra siempre** |
 
 >[!Warning]
->Los dos bits se llaman igual, y es fácil revisar solo el del DMA. Si falta la llamada en la ISR, se llena un único bloque: `bloques` se queda en `1` y la lectura no cambia al girar el potenciómetro.
+>Los dos bits se llaman igual, y es fácil revisar solo el del DMA. Si falta la llamada en la ISR, se llena un único bloque: el contador `blocks` (`bloques` en la terminal) se queda en `1` y la lectura no cambia al girar el potenciómetro.
 
 # Ejemplo 4: Multicanal con DMA
 El ADC lee tres canales seguidos y el DMA copia los tres resultados al terminar la secuencia. La CPU recibe **una sola interrupción** con todos los datos listos.
