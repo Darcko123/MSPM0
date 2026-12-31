@@ -24,7 +24,7 @@
   */
 int main(void)
 {
-    SYSCFG_DL_init();   /* Reloj + GPIO, todo lo configurado en HolaMundo.syscfg */
+    SYSCFG_DL_init();   /* Reloj + GPIO, todo lo configurado en HelloWorld.syscfg */
 
     /* Infinite loop */
     /* USER CODE BEGIN WHILE */

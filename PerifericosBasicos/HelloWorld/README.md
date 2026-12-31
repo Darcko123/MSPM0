@@ -104,18 +104,20 @@ El SDK llama a todo `empty_mspm0g3507`. Para que el proyecto sea reconocible:
 
   | Elemento | Nombre original | Nombre nuevo | Cómo |
   |---|---|---|---|
-  | Proyecto | `empty_mspm0g3507_nortos_ticlang` | `HolaMundo` | Clic derecho en el proyecto > `Rename` (o `F2`) |
+  | Proyecto | `empty_mspm0g3507_nortos_ticlang` | `HelloWorld` | Clic derecho en el proyecto > `Rename` (o `F2`) |
   | Código fuente | `empty_mspm0g3507.c` | `main.c` | Clic derecho en el archivo > `Rename` |
-  | Configuración | `empty_mspm0g3507.syscfg` | `HolaMundo.syscfg` | Clic derecho en el archivo > `Rename` |
+  | Configuración | `empty_mspm0g3507.syscfg` | `HelloWorld.syscfg` | Clic derecho en el archivo > `Rename` |
 
   >[!Note]
   >Renombra el `.syscfg` antes de abrirlo en SysConfig (si ya está abierto, cierra su editor primero). CCS lo reconoce por la extensión, así que el nombre puede ser cualquiera, pero **debe haber un solo `.syscfg` por proyecto**.
 
 ## 3. Seleccionar el Encapsulado (VQFN-32)
-  - Abre `HolaMundo.syscfg` con doble clic. Se abre SysConfig dentro de CCS.
+  - Abre `HelloWorld.syscfg` con doble clic. Se abre SysConfig dentro de CCS.
   - En el panel de la derecha, el que muestra el dibujo del chip, haz clic en `SWITCH`.
 
   ![SysConfig dentro de CCS con el botón SWITCH en el panel del dispositivo](images/syscfg.png)
+
+  La captura se hizo cuando el proyecto se llamaba `HolaMundo`; lo demás es igual.
 
   - Se abre el diálogo `Migrate Settings`. Cambia `Package` de `LQFP-64(PM)` a **`VQFN-32(RHB)`** y pulsa `CONFIRM`.
 
@@ -385,7 +387,7 @@ int main(void)
 >Las tres funciones aceptan varios pines a la vez con `|`. Por ejemplo, `DL_GPIO_togglePins(GPIOA, DL_GPIO_PIN_0 | DL_GPIO_PIN_1)` invierte `PA0` y `PA1` en la misma instrucción.
 
 ## Secuencia completa de `main.c`
-[`HolaMundo/main.c`](/PerifericosBasicos/HelloWorld/HolaMundo/main.c) junta los tres métodos en el mismo `while (1)`. Cada bloque parpadea a un ritmo distinto, así que puedes saber a simple vista qué método se está ejecutando.
+[`HelloWorld/main.c`](/PerifericosBasicos/HelloWorld/HelloWorld/main.c) junta los tres métodos en el mismo `while (1)`. Cada bloque parpadea a un ritmo distinto, así que puedes saber a simple vista qué método se está ejecutando.
 
 Borra todo el contenido de tu `main.c` (el del ejemplo) y escribe esto en su lugar:
 
@@ -478,15 +480,15 @@ export PATH="$HOME/ti/ti-openocd_1.5.2/openocd/bin:$PATH"
 
 ## Grabar
   - Compila en CCS con `Ctrl + B`.
-  - Abre una terminal y entra en la carpeta de tu proyecto con `cd` y la ruta de `Location` ([paso 1](#1-importar-el-proyecto-base)). Dentro debe estar la carpeta `Debug`. Por ejemplo, si `Location` es `/home/ana/workspace_v12/HolaMundo`:
+  - Abre una terminal y entra en la carpeta de tu proyecto con `cd` y la ruta de `Location` ([paso 1](#1-importar-el-proyecto-base)). Dentro debe estar la carpeta `Debug`. Por ejemplo, si `Location` es `/home/ana/workspace_v12/HelloWorld`:
     ```bash
-    cd /home/ana/workspace_v12/HolaMundo
+    cd /home/ana/workspace_v12/HelloWorld
     ```
   - Ejecuta:
     ```bash
     openocd -f interface/cmsis-dap.cfg -c "cmsis-dap vid_pid 0x1a86 0x8012" \
             -c "adapter speed 1000" -f target/ti_mspm0.cfg \
-            -c "program Debug/HolaMundo.out verify reset exit"
+            -c "program Debug/HelloWorld.out verify reset exit"
     ```
   - Si todo va bien, al final aparece `** Verified OK **` y el LED empieza a parpadear. Si falla solo la verificación (*verify*), repite el comando: a veces se agota el tiempo de espera aunque el programa se haya grabado bien.
 
@@ -497,7 +499,7 @@ Si usas el proyecto del repositorio en lugar de crear el tuyo, hay un script que
 ```
 
 >[!Warning]
->`flash.sh` graba **la copia del repositorio** (`HelloWorld/HolaMundo`), no el proyecto que hayas creado en tu *workspace*. Esto vale para todos los tutoriales.
+>`flash.sh` graba **la copia del repositorio** (`HelloWorld/HelloWorld`), no el proyecto que hayas creado en tu *workspace*. Esto vale para todos los tutoriales.
 
 ## Depurar paso a paso
 Es opcional: sirve para detener el programa y ejecutarlo línea a línea. Usa **dos terminales** abiertas en la carpeta del proyecto. La primera se queda ocupada mientras depuras (se cierra con `Ctrl + C`):
@@ -509,7 +511,7 @@ Es opcional: sirve para detener el programa y ejecutarlo línea a línea. Usa **
     ```
   - Terminal 2:
     ```bash
-    gdb-multiarch Debug/HolaMundo.out -ex "target extended-remote :3333" -ex "monitor reset halt" -ex "break main" -ex "continue"
+    gdb-multiarch Debug/HelloWorld.out -ex "target extended-remote :3333" -ex "monitor reset halt" -ex "break main" -ex "continue"
     ```
 
 El programa se detiene al llegar a `main()`. A partir de ahí, escribe estos comandos en la terminal 2:
@@ -558,10 +560,10 @@ El programa se detiene al llegar a `main()`. A partir de ahí, escribe estos com
 ```
 HelloWorld/
 ├── README.md
-├── images/                # Capturas de SysConfig
-└── HolaMundo/             # Proyecto de Code Composer Studio
-    ├── main.c             # Parpadeo del LED con los tres métodos
-    └── HolaMundo.syscfg   # Configuración del pin del LED
+├── images/                 # Capturas de SysConfig
+└── HelloWorld/             # Proyecto de Code Composer Studio
+    ├── main.c              # Parpadeo del LED con los tres métodos
+    └── HelloWorld.syscfg   # Configuración del pin del LED
 ```
 
 # Próximas Implementaciones

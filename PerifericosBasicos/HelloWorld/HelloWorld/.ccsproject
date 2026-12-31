@@ -16,5 +16,5 @@
 	<templateProperties value="id=empty_mspm0g3507_nortos_ticlang.projectspec.empty_mspm0g3507_nortos_ticlang,buildProfile=release,isHybrid=true"/>
 	<sourceLookupPath value="${COM_TI_MSPM0_SDK_INSTALL_DIR}/source/ti/driverlib"/>
 	<origin value="/home/darcko/ti/mspm0_sdk_2_12_00_08/examples/nortos/CUSTOM_BOARD/driverlib/empty_mspm0g3507/ticlang/empty_mspm0g3507_nortos_ticlang.projectspec"/>
-	<filesToOpen value="HolaMundo.syscfg,main.c"/>
+	<filesToOpen value="HelloWorld.syscfg,main.c"/>
 </projectOptions>
