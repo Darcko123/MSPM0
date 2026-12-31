@@ -1,40 +1,31 @@
-/* USER CODE BEGIN Header */
 /**
- ******************************************************************************
- * @file           : main.c
- * @brief          : Controlador de teclado matricial 4x4 con salida UART
- ******************************************************************************
- * @description
- * Este programa implementa un escáner de teclado matricial 4x4 para el microcontrolador MSPM0.
- * Características:
- * - Antirrebote por software con retardo configurable
- * - Detección de pulsaciones de teclas con prevención de repetición
- * - Interfaz por UART con colores ANSI: tecla actual, historial, estadísticas y distribución
+ * @file    main.c
+ * @brief   MatrixKeypad: teclado matricial 4x4 con salida por UART en la WeAct MSPM0G3507.
  *
- * Requisitos del terminal:
- * - Soporte de secuencias ANSI y UTF-8
- * - Tamaño mínimo de 35 filas x 58 columnas
+ * - Filas (salidas push-pull): R1 = PA8, R2 = PA7, R3 = PA6, R4 = PA5.
+ * - Columnas (entradas con pull-up interna): C1 = PA4, C2 = PA3, C3 = PA2, C4 = PA9.
+ * - UART_0 (UART0): TX = PA10, RX = PA11, a 115200 baudios, 8N1.
  *
- * Configuración de hardware:
- * - Filas (R1-R4): Pines de salida configurados como push-pull
- * - Columnas (C1-C4): Pines de entrada con resistencias pull-up
- * - UART0: 115200 baudios, configuración 8N1
+ * El programa escanea el teclado con anti-rebote por software y dibuja en la terminal
+ * la tecla actual, un historial, el total y la distribución del teclado. La terminal
+ * debe admitir secuencias ANSI y UTF-8, y medir al menos 35 filas x 58 columnas.
  *
- * Keypad Layout:
+ * Distribución del teclado:
  *     C1   C2   C3   C4
  * R1  1    2    3    A
  * R2  4    5    6    B
  * R3  7    8    9    C
  * R4  *    0    #    D
- *
  */
-/* USER CODE END Header */
+
 /* Includes ------------------------------------------------------------------*/
 #include "ti_msp_dl_config.h"
+
 /* Private includes ----------------------------------------------------------*/
-#include "stdio.h"
-#include "string.h"
+/* USER CODE BEGIN Includes */
 #include "ANSII_Codes.h"
+#include <stdio.h>
+#include <string.h>
 /* USER CODE END Includes */
 
 /* USER CODE BEGIN PD */
@@ -181,6 +172,7 @@ int main(void)
 
     /* USER CODE END */
 
+    /* Infinite loop */
     while (1)
     {
         // Escanea la matriz del teclado para detectar pulsaciones de teclas
@@ -221,16 +213,16 @@ int main(void)
 /* USER CODE BEGIN */
 
 /**
- *
- */
+  * @brief  Interrupción del SysTick: el hardware la llama cada 1 ms.
+  */
 void SysTick_Handler(void)
 {
     g_msTicks++;
 }
 
 /**
- *
- */
+  * @brief  Milisegundos desde el arranque (equivalente a HAL_GetTick() en STM32).
+  */
 uint32_t millis(void)
 {
     return g_msTicks;
@@ -338,8 +330,8 @@ static void AddToHistory(char key)
  *          1. Configura todas las filas en HIGH
  *          2. Para cada fila
  *            a) Configura la fila actual en LOW
- *            b) Lee tolas las columnas
- *            c) Si la columna es LOW, la tecla presionada es [fila][columna]
+ *            b) Lee todas las columnas
+ *            c) Si una columna está en LOW, la tecla presionada es [fila][columna]
  *            d) Restaura las filas en HIGH
  *          3. Implementa la eliminación de rebotes y la prevención de repetición
  *
@@ -371,7 +363,7 @@ char Read_Keypad(void)
                               ROWS_PORT
     };
 
-    // Definiciones de pines GPIO paracada fila
+    // Definiciones de pines GPIO para cada fila
     uint32_t rowPins[4] = {
                            ROWS_R1_PIN,
                            ROWS_R2_PIN,
@@ -387,7 +379,7 @@ char Read_Keypad(void)
                              COLUMNS_PORT
     };
 
-    // Definiciones de pines GPIO paracada columna
+    // Definiciones de pines GPIO para cada columna
     uint32_t colPins[4] = {
                            COLUMNS_C1_PIN,
                            COLUMNS_C2_PIN,
@@ -405,8 +397,8 @@ char Read_Keypad(void)
         return 0;  // No leer si no ha pasado el tiempo de debounce
     }
 
-    // INICIALIZACIÓN: Configura todos las filas en HIGH antes de escanear
-    // Esto asegura empezar en un estadi conocido
+    // INICIALIZACIÓN: Configura todas las filas en HIGH antes de escanear
+    // Esto asegura empezar en un estado conocido
     for(int i = 0; i < 4; i++)
     {
         DL_GPIO_setPins(rowPorts[i], rowPins[i]);

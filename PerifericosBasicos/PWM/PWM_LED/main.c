@@ -5,6 +5,7 @@
  * PWM_0 (TIMG7), canal 0 en PA26. El LED se enciende y se apaga de forma gradual.
  */
 
+/* Includes ------------------------------------------------------------------*/
 #include "ti_msp_dl_config.h"
 
 /* USER CODE BEGIN PD */
@@ -25,7 +26,7 @@ static void PWM_SetDuty(GPTIMER_Regs *timer, DL_TIMER_CC_INDEX channel, uint32_t
   */
 int main(void)
 {
-    SYSCFG_DL_init();
+    SYSCFG_DL_init();   /* Reloj y PWM, todo lo configurado en PWM_LED.syscfg */
 
     /* USER CODE BEGIN */
     DL_TimerG_startCounter(PWM_0_INST);      /* Equivalente a HAL_TIM_PWM_Start() */

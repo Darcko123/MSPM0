@@ -6,6 +6,7 @@
  * El timer cuenta a 1 MHz: el valor de comparación es el ancho del pulso en µs.
  */
 
+/* Includes ------------------------------------------------------------------*/
 #include "ti_msp_dl_config.h"
 
 /* USER CODE BEGIN PD */
@@ -21,14 +22,19 @@
 static void Servo_SetAngle(GPTIMER_Regs *timer, DL_TIMER_CC_INDEX channel, uint32_t angle);
 /* USER CODE END PFP */
 
+/**
+  * @brief  The application entry point.
+  * @retval int
+  */
 int main(void)
 {
-    SYSCFG_DL_init();
+    SYSCFG_DL_init();   /* Reloj y PWM, todo lo configurado en PWM_Servo.syscfg */
 
     /* USER CODE BEGIN */
     DL_TimerG_startCounter(PWM_0_INST);      /* Arranca los dos canales a la vez */
     /* USER CODE END */
 
+    /* Infinite loop */
     while (1)
     {
         /* Servo 1 en 0° y servo 2 en 180° */

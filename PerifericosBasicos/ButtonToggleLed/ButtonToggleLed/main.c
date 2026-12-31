@@ -82,11 +82,17 @@ int main(void)
 
 
 /* USER CODE BEGIN*/
+/**
+  * @brief  Interrupción del SysTick: el hardware la llama cada 1 ms.
+  */
 void SysTick_Handler(void)
 {
     g_msTicks++;
 }
 
+/**
+  * @brief  Milisegundos desde el arranque (equivalente a HAL_GetTick() en STM32).
+  */
 uint32_t millis(void)
 {
     return g_msTicks;

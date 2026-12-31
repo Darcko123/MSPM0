@@ -9,10 +9,11 @@
  * en sentido horario y antihorario.
  */
 
+/* Includes ------------------------------------------------------------------*/
 #include "ti_msp_dl_config.h"
 
 /* USER CODE BEGIN PD */
-#define STEPS_PER_REV 4096  /**< Número de pasos por revolución del motor paso a paso */
+#define STEPS_PER_REV 4096  /**< Medios pasos (half-step) por vuelta del eje de salida */
 #define CLOCKWISE 0
 #define COUNTER_CLOCKWISE 1
 /* USER CODE END PD */
@@ -51,7 +52,7 @@ void stepper_set_rpm(int rpm);
 /**
  * @brief Activa las bobinas del motor en modo de medio paso (half-step).
  *
- * El medio paso proporciona mayor resolución (8 secuencias por ciclo).
+ * El medio paso proporciona mayor resolución (8 medios pasos por secuencia).
  *
  * @param step Número de paso actual (0 a 7).
  */
@@ -61,7 +62,7 @@ void stepper_half_drive(int step);
 /**
  * @brief Activa las bobinas del motor en modo de paso completo (full-step).
  *
- * Este modo utiliza 4 pasos por ciclo.
+ * Este modo utiliza 4 pasos por secuencia.
  *
  * @param step Número de paso actual (0 a 3).
  */
@@ -71,7 +72,7 @@ void stepper_full_drive(int step);
 /**
  * @brief Gira el motor una cantidad específica de grados, en la dirección y velocidad deseadas.
  *
- * Internamente usa el modo half-step (8 pasos por secuencia).
+ * Internamente usa el modo half-step (8 medios pasos por secuencia).
  *
  * @param angle Ángulo a girar en grados.
  * @param direction Dirección del giro (0 = horario, 1 = antihorario).
@@ -85,14 +86,19 @@ void stepper_step_angle(float angle, int direction, int rpm);
 void reset_stepper_pins();
 /* USER CODE END PFP */
 
+/**
+  * @brief  The application entry point.
+  * @retval int
+  */
 int main(void)
 {
-    SYSCFG_DL_init();
+    SYSCFG_DL_init();   /* Reloj, GPIO y timer, todo lo configurado en StepperWithTimer.syscfg */
 
     /* USER CODE BEGIN */
     reset_stepper_pins();
     /* USER CODE END */
 
+    /* Infinite loop */
     while (1)
     {
         // 1. Prueba media vuelta (180 grados) en sentido horario
@@ -191,8 +197,11 @@ void delay_us(GPTIMER_Regs *timer, uint16_t us)
 }
 
 /**
- * @brief Configura el tiempo de retardo entre pasos en función de las RPM deseadas.
- * @param rpm Revoluciones por minuto deseadas.
+ * @brief Espera el tiempo entre medios pasos correspondiente a las RPM deseadas.
+ *
+ * No guarda la velocidad: hay que llamarla después de cada paso (dos veces en full-step).
+ *
+ * @param rpm Revoluciones por minuto deseadas (mínimo 1; valores menores se tratan como 1).
  */
 void stepper_set_rpm (int rpm)
 {
@@ -203,7 +212,7 @@ void stepper_set_rpm (int rpm)
 /**
  * @brief Activa las bobinas del motor en modo de medio paso (half-step).
  *
- * El medio paso proporciona mayor resolución (8 secuencias por ciclo).
+ * El medio paso proporciona mayor resolución (8 medios pasos por secuencia).
  *
  * @param step Número de paso actual (0 a 7).
  */
@@ -273,7 +282,7 @@ void stepper_half_drive (int step)
 /**
  * @brief Activa las bobinas del motor en modo de paso completo (full-step).
  *
- * Este modo utiliza 4 pasos por ciclo.
+ * Este modo utiliza 4 pasos por secuencia.
  *
  * @param step Número de paso actual (0 a 3).
  */
@@ -315,13 +324,13 @@ void stepper_full_drive(int step)
 /**
  * @brief Gira el motor una cantidad específica de grados, en la dirección y velocidad deseadas.
  *
- * Internamente usa el modo half-step (8 pasos por secuencia).
+ * Internamente usa el modo half-step (8 medios pasos por secuencia).
  *
  * @param angle Ángulo a girar en grados.
  * @param direction Dirección del giro (0 = horario, 1 = antihorario).
  * @param rpm Revoluciones por minuto deseadas.
  */
-void stepper_step_angle (float angle, int direction, int rpm) //direction-> 0 for CK, 1 for CCK
+void stepper_step_angle (float angle, int direction, int rpm)
 {
     static int phase = 0; // Se conserva entre llamadas para no perder pasos si no se completa una secuencia
     int steps = (int)(angle * STEPS_PER_REV / 360.0f + 0.5f); // Redondeo al medio paso más cercano

@@ -1,19 +1,12 @@
 /**
- ******************************************************************************
- * @file           : main.c
- * @brief          : Ejemplo integral de transmisión UART en MSPM0
- *                   Incluye:
- *                     - Transmisión básica de texto
- *                     - Transmisión de números
- *                     - Uso de colores ANSI en terminal
- *                     - Formateo de variables con snprintf
- ******************************************************************************
- * @attention
- * Requiere:
- *  - UART0 configurado en modo asíncrono (SysConfig)
- *  - Baudrate 115200, 8N1
- *  - Pines: TX = PA10, RX = PA11, LED = PA0 (activo en bajo)
- ******************************************************************************
+ * @file    main.c
+ * @brief   UART_SendData_Polling: envío de texto por UART en modo bloqueante en la WeAct MSPM0G3507.
+ *
+ * - UART_0 (UART0): TX = PA10, RX = PA11, a 115200 baudios, 8N1.
+ * - LED azul (PA0, activo en bajo): se enciende con cada mensaje.
+ *
+ * El programa repite cuatro ejemplos: texto fijo, un uint8_t, un int (convertidos
+ * a texto con snprintf()) y texto en color con secuencias ANSI.
  */
 
 /* Includes ------------------------------------------------------------------*/

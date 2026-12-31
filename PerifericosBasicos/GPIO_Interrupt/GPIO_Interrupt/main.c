@@ -2,8 +2,8 @@
  * @file    main.c
  * @brief   GPIO_Interrupt: dos botones que invierten dos LEDs por interrupción en la WeAct MSPM0G3507.
  *
- * - Botón de la placa (PA18): invierte el LED azul (PA0).
- * - Botón externo (PA23): invierte el LED externo (PA14).
+ * - Botón de la placa (PA18): invierte el LED azul (PA0) al soltarlo (flanco de bajada).
+ * - Botón externo (PA23, a 3V3): invierte el LED externo (PA14) al pulsarlo (flanco de subida).
  *
  * GROUP1_IRQHandler() identifica los pines pendientes, limpia sus banderas y
  * llama a un callback común por cada pin (equivalente a HAL_GPIO_EXTI_Callback()
@@ -19,7 +19,7 @@
 /* USER CODE END Includes */
 
 /* USER CODE BEGIN PD */
-#define DEBOUNCE_MS 50
+#define DEBOUNCE_MS 50   // Tiempo de anti-rebote
 /* USER CODE END PD */
 
 /* USER CODE BEGIN PV */
@@ -50,6 +50,9 @@ int main(void)
 
 /* USER CODE BEGIN 4 */
 
+/**
+ * @brief  Milisegundos desde el arranque (equivalente a HAL_GetTick() en STM32).
+ */
 uint32_t millis(void)
 {
     return g_msTicks;
@@ -85,6 +88,9 @@ static void GPIO_EXTI_Callback(uint32_t gpioPin)
  * Aquí hacemos ese trabajo a mano: ver qué pines están pendientes (MIS), limpiar
  * sus banderas (DriverLib no lo hace) y llamar al callback por cada pin. */
 
+/**
+ * @brief  Interrupción del SysTick: el hardware la llama cada 1 ms.
+ */
 void SysTick_Handler(void)
 {
     g_msTicks++;

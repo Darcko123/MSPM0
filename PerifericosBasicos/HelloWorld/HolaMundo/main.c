@@ -29,26 +29,23 @@ int main(void)
     /* Infinite loop */
     /* USER CODE BEGIN WHILE */
     while (1) {
-        // ======================================
-        DL_GPIO_clearPins(GPIO_LEDS_PORT, GPIO_LEDS_BLUE_PIN);
+        // 1. clearPins / setPins: 2 s encendido, 2 s apagado
+        DL_GPIO_clearPins(GPIO_LEDS_PORT, GPIO_LEDS_BLUE_PIN);                          // Encender
         DELAY_MS(2000);
-        DL_GPIO_setPins(GPIO_LEDS_PORT, GPIO_LEDS_BLUE_PIN);
+        DL_GPIO_setPins(GPIO_LEDS_PORT, GPIO_LEDS_BLUE_PIN);                            // Apagar
         DELAY_MS(2000);
-        // ======================================
 
-        // ======================================
+        // 2. writePinsVal: 1 s encendido, 1 s apagado
         DL_GPIO_writePinsVal(GPIO_LEDS_PORT, GPIO_LEDS_BLUE_PIN, 0);                    // Encender
         DELAY_MS(1000);
         DL_GPIO_writePinsVal(GPIO_LEDS_PORT, GPIO_LEDS_BLUE_PIN, GPIO_LEDS_BLUE_PIN);   // Apagar
         DELAY_MS(1000);
-        // ======================================
 
-        // ======================================
+        // 3. togglePins: 200 ms encendido, 200 ms apagado
         DL_GPIO_togglePins(GPIO_LEDS_PORT, GPIO_LEDS_BLUE_PIN);
         DELAY_MS(200);
         DL_GPIO_togglePins(GPIO_LEDS_PORT, GPIO_LEDS_BLUE_PIN);
         DELAY_MS(200);
-        // ======================================
 
         /* USER CODE END WHILE */
     }
