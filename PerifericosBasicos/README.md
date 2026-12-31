@@ -94,9 +94,6 @@ Los comandos de los tutoriales están escritos para **Linux** y suponen que inst
 
 El script acepta el nombre del proyecto o el de la carpeta del tutorial. Si la carpeta tiene varios proyectos (UART, PWM), usa el del proyecto. `./scripts/flash.sh --help` muestra los disponibles. Graba siempre **la copia del repositorio**, no un proyecto que hayas creado tú en otra carpeta. Las conexiones del programador y qué hacer si falla están en [Cargar el Programa en la Placa](/PerifericosBasicos/HelloWorld/README.md#cargar-el-programa-en-la-placa) del primer tutorial.
 
->[!Note]
->Algunos proyectos compilan con la optimización `-O2`, la que trae el ejemplo de TI, aunque el tutorial recomiende `0`. Funcionan igual. Si vas a [depurar paso a paso](/PerifericosBasicos/HelloWorld/README.md#depurar-paso-a-paso), bájala como en el [paso 4 del HelloWorld](/PerifericosBasicos/HelloWorld/README.md#4-desactivar-la-optimización).
-
 ## Cómo está organizada cada carpeta
 
 ```

@@ -179,7 +179,7 @@ Si el resultado no es entero, el código lo redondea al medio paso más cercano:
 # Configuración del Proyecto en CCS
 
 ## 1. Crear el Proyecto
-Sigue los pasos 1 a 3 del [Blink](/PerifericosBasicos/HelloWorld/README.md#configuración-del-proyecto-en-ccs) con estos nombres:
+Sigue los pasos 1 a 4 del [Blink](/PerifericosBasicos/HelloWorld/README.md#configuración-del-proyecto-en-ccs) con estos nombres:
 
   | Elemento | Nombre original | Nombre nuevo |
   |---|---|---|
@@ -187,10 +187,7 @@ Sigue los pasos 1 a 3 del [Blink](/PerifericosBasicos/HelloWorld/README.md#confi
   | Código fuente | `empty_mspm0g3507.c` | `main.c` |
   | Configuración | `empty_mspm0g3507.syscfg` | `StepperWithTimer.syscfg` |
 
-  No te olvides de cambiar el encapsulado a **`VQFN-32(RHB)`**.
-
-  >[!Note]
-  >Este proyecto compila con la optimización por defecto (`-O2`). Si vas a depurar paso a paso, bájala a **`0`** como en el [paso 4 del Blink](/PerifericosBasicos/HelloWorld/README.md#4-desactivar-la-optimización).
+  No te olvides de cambiar el encapsulado a **`VQFN-32(RHB)`** y de bajar la optimización a **`0`**.
 
   >[!Tip]
   >¿Prefieres partir del proyecto ya hecho? Impórtalo como se explica en [Usar un proyecto ya hecho](/PerifericosBasicos/README.md#usar-un-proyecto-ya-hecho). Los pasos siguientes te servirán para entender su configuración.
