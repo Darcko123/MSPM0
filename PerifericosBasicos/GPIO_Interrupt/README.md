@@ -157,10 +157,7 @@ Sigue los pasos 1 a 4 del [Blink](/PerifericosBasicos/HelloWorld/README.md#confi
   >¿Prefieres partir del proyecto ya hecho? Impórtalo como se explica en [Usar un proyecto ya hecho](/PerifericosBasicos/README.md#usar-un-proyecto-ya-hecho). Los pasos siguientes te servirán para entender su configuración.
 
 ## 2. Configurar los LEDs
-Igual que en el [paso 2 del ButtonToggleLed](/PerifericosBasicos/ButtonToggleLed/README.md#2-configurar-los-leds): un grupo **`LEDS`** con dos salidas.
-
-  >[!Note]
-  >A diferencia del ButtonToggleLed, aquí los grupos se llaman `LEDS` y `BUTTONS`, sin el prefijo `GPIO_`. SysConfig forma las macros con el nombre del grupo y el del pin, así que en este proyecto son `LEDS_BLUE_PIN`, `BUTTONS_PORT`, etc. Si usas otros nombres, cambia también las macros en `main.c`.
+Igual que en el [paso 2 del ButtonToggleLed](/PerifericosBasicos/ButtonToggleLed/README.md#2-configurar-los-leds): un grupo **`GPIO_LEDS`** con dos salidas.
 
   | Campo | Pin 1 | Pin 2 |
   |---|---|---|
@@ -171,11 +168,11 @@ Igual que en el [paso 2 del ButtonToggleLed](/PerifericosBasicos/ButtonToggleLed
   | `Assigned Pin` | `0` | `14` |
 
 ## 3. Configurar los Botones con Interrupción
-Añade un módulo `GPIO` llamado **`BUTTONS`** con dos pines (pulsa `ADD` dentro de `Group Pins` para el segundo). Al poner `Direction` en `Input` aparece la sección **`Interrupts/Events`**, que es donde se configura la interrupción:
+Añade un módulo `GPIO` llamado **`GPIO_BUTTONS`** con dos pines (pulsa `ADD` dentro de `Group Pins` para el segundo). Al poner `Direction` en `Input` aparece la sección **`Interrupts/Events`**, que es donde se configura la interrupción:
 
   | Campo | Pin 1 | Pin 2 | Por qué |
   |---|---|---|---|
-  | `Name` | `ButtonInterrupt` | `AUX` | Generan `BUTTONS_ButtonInterrupt_PIN` y `BUTTONS_AUX_PIN` |
+  | `Name` | `ButtonInterrupt` | `AUX` | Generan `GPIO_BUTTONS_ButtonInterrupt_PIN` y `GPIO_BUTTONS_AUX_PIN` |
   | `Direction` | `Input` | `Input` | Son botones |
   | `Assigned Port` | `PORTA` | `PORTA` | |
   | `Assigned Pin` | `18` | `23` | `PA18` (integrado) y `PA23` (externo) |
@@ -184,16 +181,16 @@ Añade un módulo `GPIO` llamado **`BUTTONS`** con dos pines (pulsa `ADD` dentro
   | `Interrupt Priority` | `Default` | `Default` | Es la misma para todo `INT_GROUP1` |
   | `Trigger Polarity` | `Trigger on Falling Edge` | `Trigger on Rising Edge` | `PA18` avisa al **soltar** y `PA23`, al **pulsar** |
 
-  ![Pin ButtonInterrupt del grupo BUTTONS: entrada en PA18, con la interrupción habilitada y Trigger on Falling Edge](images/ButtonsInterruptConfiguration.png)
+  ![Pin ButtonInterrupt del grupo GPIO_BUTTONS: entrada en PA18, con la interrupción habilitada y Trigger on Falling Edge](images/ButtonsInterruptConfiguration.png)
 
   >[!Note]
   >Los dos botones son **activos en alto**: al pulsarlos, el pin pasa de `0` a `1` (flanco de **subida**) y al soltarlos, de `1` a `0` (flanco de **bajada**). Si quieres que `PA18` también reaccione al pulsar, pon su `Trigger Polarity` en `Trigger on Rising Edge`. El código de `main.c` no cambia. En la [implementación 3](#3-procesamiento-diferido-con-banderas), además, tendrías que comprobar `KEY_IS_PRESSED()` en lugar de `!KEY_IS_PRESSED()`.
 
   >[!Warning]
-  >Los nombres de los pines tienen que ser únicos en todo el proyecto, no solo dentro del grupo. Por eso el botón externo se llama `AUX` y no `EXT`: SysConfig da el error `Duplicate name: 'EXT'` porque ya existe `LEDS_EXT`.
+  >Los nombres de los pines tienen que ser únicos en todo el proyecto, no solo dentro del grupo. Por eso el botón externo se llama `AUX` y no `EXT`: SysConfig da el error `Duplicate name: 'EXT'` porque ya existe `GPIO_LEDS_EXT`.
 
   >[!Tip]
-  >`PA23` es un pin de propósito general. Si prefieres otro, cámbialo en SysConfig: el código no cambia porque usa las macros `BUTTONS_AUX_*`. Evita `PA0`/`PA1` (*open-drain*), `PA14` (LED externo), `PA18` (botón) y `PA19`/`PA20` (SWD).
+  >`PA23` es un pin de propósito general. Si prefieres otro, cámbialo en SysConfig: el código no cambia porque usa las macros `GPIO_BUTTONS_AUX_*`. Evita `PA0`/`PA1` (*open-drain*), `PA14` (LED externo), `PA18` (botón) y `PA19`/`PA20` (SWD).
 
   Comprueba en el dibujo del chip que los pines 1 (`PA0`), 18 (`PA14`), 22 (`PA18`) y 27 (`PA23`) están en verde. Con los del SWD, el contador debe decir `GPIO Used 6/28`.
 
@@ -206,36 +203,36 @@ Compila con `Ctrl + B`. En `Debug/syscfg/ti_msp_dl_config.c`, `SYSCFG_DL_GPIO_in
   ```C
   SYSCONFIG_WEAK void SYSCFG_DL_GPIO_init(void)
   {
-      DL_GPIO_initDigitalOutput(LEDS_BLUE_IOMUX);                        // IOMUX: PA0 como GPIO
-      DL_GPIO_initDigitalOutput(LEDS_EXT_IOMUX);                         // IOMUX: PA14 como GPIO
+      DL_GPIO_initDigitalOutput(GPIO_LEDS_BLUE_IOMUX);                   // IOMUX: PA0 como GPIO
+      DL_GPIO_initDigitalOutput(GPIO_LEDS_EXT_IOMUX);                    // IOMUX: PA14 como GPIO
 
-      DL_GPIO_initDigitalInputFeatures(BUTTONS_ButtonInterrupt_IOMUX,    // PA18: entrada sin resistencia
+      DL_GPIO_initDigitalInputFeatures(GPIO_BUTTONS_ButtonInterrupt_IOMUX,  // PA18: entrada sin resistencia
            DL_GPIO_INVERSION_DISABLE, DL_GPIO_RESISTOR_NONE,
            DL_GPIO_HYSTERESIS_DISABLE, DL_GPIO_WAKEUP_DISABLE);
-      DL_GPIO_initDigitalInputFeatures(BUTTONS_AUX_IOMUX,                // PA23: entrada con pull-down
+      DL_GPIO_initDigitalInputFeatures(GPIO_BUTTONS_AUX_IOMUX,           // PA23: entrada con pull-down
            DL_GPIO_INVERSION_DISABLE, DL_GPIO_RESISTOR_PULL_DOWN,
            DL_GPIO_HYSTERESIS_DISABLE, DL_GPIO_WAKEUP_DISABLE);
 
-      DL_GPIO_clearPins(GPIOA, LEDS_EXT_PIN);
-      DL_GPIO_setPins(GPIOA, LEDS_BLUE_PIN);
-      DL_GPIO_enableOutput(GPIOA, LEDS_BLUE_PIN | LEDS_EXT_PIN);
+      DL_GPIO_clearPins(GPIOA, GPIO_LEDS_EXT_PIN);
+      DL_GPIO_setPins(GPIOA, GPIO_LEDS_BLUE_PIN);
+      DL_GPIO_enableOutput(GPIOA, GPIO_LEDS_BLUE_PIN | GPIO_LEDS_EXT_PIN);
 
       DL_GPIO_setUpperPinsPolarity(GPIOA, DL_GPIO_PIN_18_EDGE_FALL |  // POLARITY31_16: flancos
            DL_GPIO_PIN_23_EDGE_RISE);
-      DL_GPIO_clearInterruptStatus(GPIOA, BUTTONS_ButtonInterrupt_PIN |  // ICLR: borra banderas viejas
-           BUTTONS_AUX_PIN);
-      DL_GPIO_enableInterrupt(GPIOA, BUTTONS_ButtonInterrupt_PIN |       // IMASK: habilita los dos pines
-           BUTTONS_AUX_PIN);
+      DL_GPIO_clearInterruptStatus(GPIOA, GPIO_BUTTONS_ButtonInterrupt_PIN |  // ICLR: borra banderas viejas
+           GPIO_BUTTONS_AUX_PIN);
+      DL_GPIO_enableInterrupt(GPIOA, GPIO_BUTTONS_ButtonInterrupt_PIN |  // IMASK: habilita los dos pines
+           GPIO_BUTTONS_AUX_PIN);
   }
   ```
 
   Y en `ti_msp_dl_config.h` aparecen macros nuevas para la interrupción:
 
   ```C
-  #define BUTTONS_INT_IRQN               (GPIOA_INT_IRQn)                   // Número de IRQ en el NVIC (1)
-  #define BUTTONS_INT_IIDX               (DL_INTERRUPT_GROUP1_IIDX_GPIOA)   // Código de GPIOA dentro del grupo 1
-  #define BUTTONS_ButtonInterrupt_IIDX   (DL_GPIO_IIDX_DIO18)
-  #define BUTTONS_AUX_IIDX               (DL_GPIO_IIDX_DIO23)
+  #define GPIO_BUTTONS_INT_IRQN               (GPIOA_INT_IRQn)              // Número de IRQ en el NVIC (1)
+  #define GPIO_BUTTONS_INT_IIDX               (DL_INTERRUPT_GROUP1_IIDX_GPIOA)  // Código de GPIOA dentro del grupo 1
+  #define GPIO_BUTTONS_ButtonInterrupt_IIDX   (DL_GPIO_IIDX_DIO18)
+  #define GPIO_BUTTONS_AUX_IIDX               (DL_GPIO_IIDX_DIO23)
   ```
 
   Fíjate en dos cosas:
@@ -280,7 +277,7 @@ SysConfig configura el GPIO, pero **no habilita la línea en el NVIC**. Hay que 
 int main(void)
 {
     SYSCFG_DL_init();
-    NVIC_EnableIRQ(BUTTONS_INT_IRQN);   // Sin esto, GROUP1_IRQHandler() nunca se ejecuta
+    NVIC_EnableIRQ(GPIO_BUTTONS_INT_IRQN);  // Sin esto, GROUP1_IRQHandler() nunca se ejecuta
 
     while (1) {
         __WFI();   // Dormir hasta la siguiente interrupción
@@ -288,7 +285,7 @@ int main(void)
 }
 ```
 
-`NVIC_EnableIRQ()` es de CMSIS, igual que `SysTick_Config()`. `BUTTONS_INT_IRQN` vale `GPIOA_INT_IRQn`, que es `1`: el mismo número que `GPIOB_INT_IRQn`, porque los dos puertos comparten el grupo 1.
+`NVIC_EnableIRQ()` es de CMSIS, igual que `SysTick_Config()`. `GPIO_BUTTONS_INT_IRQN` vale `GPIOA_INT_IRQn`, que es `1`: el mismo número que `GPIOB_INT_IRQn`, porque los dos puertos comparten el grupo 1.
 
 >[!Warning]
 >Si te olvidas de `NVIC_EnableIRQ()` el programa compila y arranca sin errores, pero los botones no hacen nada. Las banderas sí se ponen a 1 en `RIS` (puedes verlas con el depurador), pero el NVIC no llama a la ISR.
@@ -300,16 +297,16 @@ int main(void)
 void GROUP1_IRQHandler(void)
 {
     switch (DL_Interrupt_getPendingGroup(DL_INTERRUPT_GROUP_1)) {   // 1. ¿Qué periférico del grupo?
-        case BUTTONS_INT_IIDX: {                                    //    GPIOA
+        case GPIO_BUTTONS_INT_IIDX: {                               //    GPIOA
             uint32_t pending = DL_GPIO_getEnabledInterruptStatus(   // 2. ¿Qué pines? (MIS)
-                BUTTONS_PORT, BUTTONS_ButtonInterrupt_PIN | BUTTONS_AUX_PIN);
-            DL_GPIO_clearInterruptStatus(BUTTONS_PORT, pending);    // 3. Limpiar sus banderas
+                GPIO_BUTTONS_PORT, GPIO_BUTTONS_ButtonInterrupt_PIN | GPIO_BUTTONS_AUX_PIN);
+            DL_GPIO_clearInterruptStatus(GPIO_BUTTONS_PORT, pending);  // 3. Limpiar sus banderas
 
-            if (pending & BUTTONS_ButtonInterrupt_PIN) {            // 4. Un callback por pin
-                GPIO_EXTI_Callback(BUTTONS_ButtonInterrupt_PIN);    //    PA18
+            if (pending & GPIO_BUTTONS_ButtonInterrupt_PIN) {       // 4. Un callback por pin
+                GPIO_EXTI_Callback(GPIO_BUTTONS_ButtonInterrupt_PIN);  //    PA18
             }
-            if (pending & BUTTONS_AUX_PIN) {
-                GPIO_EXTI_Callback(BUTTONS_AUX_PIN);                //    PA23
+            if (pending & GPIO_BUTTONS_AUX_PIN) {
+                GPIO_EXTI_Callback(GPIO_BUTTONS_AUX_PIN);           //    PA23
             }
             break;
         }
@@ -333,7 +330,7 @@ Los pasos 2 a 4 son lo que hace `HAL_GPIO_EXTI_IRQHandler(GPIO_Pin)` en STM32: c
 >El nombre **`GROUP1_IRQHandler`** tiene que ser exacto, por el mismo motivo que `SysTick_Handler`: en `startup_mspm0g350x_ticlang.c` es *weak*. Si lo escribes mal, compila sin errores y la primera pulsación cuelga el programa en `Default_Handler()`. El nombre del *callback*, en cambio, es libre: solo lo llama tu ISR.
 
 >[!Note]
->SysConfig también genera `BUTTONS_ButtonInterrupt_IIDX` y `BUTTONS_AUX_IIDX`, pensadas para un `switch` sobre `DL_GPIO_getPendingInterrupt()`, que devuelve **un** pin por llamada (el de mayor prioridad). Aquí se usa la máscara porque atiende todos los pines pendientes en una sola entrada a la ISR y la limpieza queda explícita.
+>SysConfig también genera `GPIO_BUTTONS_ButtonInterrupt_IIDX` y `GPIO_BUTTONS_AUX_IIDX`, pensadas para un `switch` sobre `DL_GPIO_getPendingInterrupt()`, que devuelve **un** pin por llamada (el de mayor prioridad). Aquí se usa la máscara porque atiende todos los pines pendientes en una sola entrada a la ISR y la limpieza queda explícita.
 
 ## Callback común
 En STM32, todas las líneas EXTI terminan en el mismo `HAL_GPIO_EXTI_Callback(GPIO_Pin)`, y dentro se compara `GPIO_Pin` para saber qué botón fue. Aquí se imita con una función propia, declarada antes de `main()`:
@@ -353,11 +350,11 @@ La forma más directa: invertir el LED en el *callback*.
 ```C
 static void GPIO_EXTI_Callback(uint32_t gpioPin)
 {
-    if (gpioPin == BUTTONS_ButtonInterrupt_PIN) {
-        DL_GPIO_togglePins(LEDS_PORT, LEDS_BLUE_PIN);
+    if (gpioPin == GPIO_BUTTONS_ButtonInterrupt_PIN) {
+        DL_GPIO_togglePins(GPIO_LEDS_PORT, GPIO_LEDS_BLUE_PIN);
     }
-    if (gpioPin == BUTTONS_AUX_PIN) {
-        DL_GPIO_togglePins(LEDS_PORT, LEDS_EXT_PIN);
+    if (gpioPin == GPIO_BUTTONS_AUX_PIN) {
+        DL_GPIO_togglePins(GPIO_LEDS_PORT, GPIO_LEDS_EXT_PIN);
     }
 }
 ```
@@ -376,13 +373,13 @@ static void GPIO_EXTI_Callback(uint32_t gpioPin)
 {
     uint32_t now = millis();
 
-    if (gpioPin == BUTTONS_ButtonInterrupt_PIN && (now - lastKeyTick) > DEBOUNCE_MS) {
+    if (gpioPin == GPIO_BUTTONS_ButtonInterrupt_PIN && (now - lastKeyTick) > DEBOUNCE_MS) {
         lastKeyTick = now;
-        DL_GPIO_togglePins(LEDS_PORT, LEDS_BLUE_PIN);
+        DL_GPIO_togglePins(GPIO_LEDS_PORT, GPIO_LEDS_BLUE_PIN);
     }
-    if (gpioPin == BUTTONS_AUX_PIN && (now - lastBtnTick) > DEBOUNCE_MS) {
+    if (gpioPin == GPIO_BUTTONS_AUX_PIN && (now - lastBtnTick) > DEBOUNCE_MS) {
         lastBtnTick = now;
-        DL_GPIO_togglePins(LEDS_PORT, LEDS_EXT_PIN);
+        DL_GPIO_togglePins(GPIO_LEDS_PORT, GPIO_LEDS_EXT_PIN);
     }
 }
 ```
@@ -402,8 +399,8 @@ El resultado es que a veces parece que el botón "no hace nada". Con `PA18` ocur
 El *callback* solo **anota** que hubo un flanco y cuándo. El `while (1)` espera a que pasen `DEBOUNCE_MS` sin más flancos y entonces **lee el pin**, para comprobar que ha quedado como se esperaba: `PA23` pulsado (avisa al pulsar) y `PA18` suelto (avisa al soltar). Si no es así, eran rebotes del movimiento contrario y se ignoran.
 
 ```C
-#define KEY_IS_PRESSED()   (DL_GPIO_readPins(BUTTONS_PORT, BUTTONS_ButtonInterrupt_PIN) != 0)
-#define BTN_IS_PRESSED()   (DL_GPIO_readPins(BUTTONS_PORT, BUTTONS_AUX_PIN) != 0)
+#define KEY_IS_PRESSED()   (DL_GPIO_readPins(GPIO_BUTTONS_PORT, GPIO_BUTTONS_ButtonInterrupt_PIN) != 0)
+#define BTN_IS_PRESSED()   (DL_GPIO_readPins(GPIO_BUTTONS_PORT, GPIO_BUTTONS_AUX_PIN) != 0)
 
 volatile bool     g_keyEdge     = false;   // El callback vio un flanco en PA18
 volatile bool     g_btnEdge     = false;   // El callback vio un flanco en PA23
@@ -413,20 +410,20 @@ volatile uint32_t g_btnEdgeTick = 0;
 int main(void)
 {
     SYSCFG_DL_init();
-    NVIC_EnableIRQ(BUTTONS_INT_IRQN);
+    NVIC_EnableIRQ(GPIO_BUTTONS_INT_IRQN);
 
     while (1) {
         if (g_keyEdge && (millis() - g_keyEdgeTick >= DEBOUNCE_MS)) {   // 50 ms sin flancos
             g_keyEdge = false;
             if (!KEY_IS_PRESSED()) {                                    // PA18 avisa al soltar: ¿está suelto?
-                DL_GPIO_togglePins(LEDS_PORT, LEDS_BLUE_PIN);
+                DL_GPIO_togglePins(GPIO_LEDS_PORT, GPIO_LEDS_BLUE_PIN);
             }
         }
 
         if (g_btnEdge && (millis() - g_btnEdgeTick >= DEBOUNCE_MS)) {
             g_btnEdge = false;
             if (BTN_IS_PRESSED()) {                                     // PA23 avisa al pulsar: ¿está pulsado?
-                DL_GPIO_togglePins(LEDS_PORT, LEDS_EXT_PIN);
+                DL_GPIO_togglePins(GPIO_LEDS_PORT, GPIO_LEDS_EXT_PIN);
             }
         }
 
@@ -438,11 +435,11 @@ static void GPIO_EXTI_Callback(uint32_t gpioPin)
 {
     uint32_t now = millis();
 
-    if (gpioPin == BUTTONS_ButtonInterrupt_PIN) {
+    if (gpioPin == GPIO_BUTTONS_ButtonInterrupt_PIN) {
         g_keyEdgeTick = now;   // Cada rebote reinicia la cuenta
         g_keyEdge     = true;
     }
-    if (gpioPin == BUTTONS_AUX_PIN) {
+    if (gpioPin == GPIO_BUTTONS_AUX_PIN) {
         g_btnEdgeTick = now;
         g_btnEdge     = true;
     }
@@ -517,7 +514,7 @@ static void GPIO_EXTI_Callback(uint32_t gpioPin);
 int main(void)
 {
     SYSCFG_DL_init();   /* Reloj, GPIO y SysTick, todo lo configurado en GPIO_Interrupt.syscfg */
-    NVIC_EnableIRQ(BUTTONS_INT_IRQN);   // Sin esto, GROUP1_IRQHandler() nunca se ejecuta
+    NVIC_EnableIRQ(GPIO_BUTTONS_INT_IRQN);  // Sin esto, GROUP1_IRQHandler() nunca se ejecuta
 
     /* Infinite loop */
     while (1) {
@@ -536,7 +533,7 @@ uint32_t millis(void)
 }
 
 /**
- * @brief  Callback ejecutado cuando un pin de BUTTONS detecta un flanco.
+ * @brief  Callback ejecutado cuando un pin de GPIO_BUTTONS detecta un flanco.
  *         Equivalente a HAL_GPIO_EXTI_Callback() en STM32.
  * @param  gpioPin: pin que generó la interrupción.
  * @retval None
@@ -545,16 +542,16 @@ static void GPIO_EXTI_Callback(uint32_t gpioPin)
 {
     uint32_t now = millis();
 
-    if (gpioPin == BUTTONS_ButtonInterrupt_PIN && (now - lastKeyTick) > DEBOUNCE_MS)
+    if (gpioPin == GPIO_BUTTONS_ButtonInterrupt_PIN && (now - lastKeyTick) > DEBOUNCE_MS)
     {
         lastKeyTick = now;
-        DL_GPIO_togglePins(LEDS_PORT, LEDS_BLUE_PIN);
+        DL_GPIO_togglePins(GPIO_LEDS_PORT, GPIO_LEDS_BLUE_PIN);
     }
 
-    if (gpioPin == BUTTONS_AUX_PIN && (now - lastBtnTick) > DEBOUNCE_MS)
+    if (gpioPin == GPIO_BUTTONS_AUX_PIN && (now - lastBtnTick) > DEBOUNCE_MS)
     {
         lastBtnTick = now;
-        DL_GPIO_togglePins(LEDS_PORT, LEDS_EXT_PIN);
+        DL_GPIO_togglePins(GPIO_LEDS_PORT, GPIO_LEDS_EXT_PIN);
     }
 }
 
@@ -577,19 +574,19 @@ void GROUP1_IRQHandler(void)
 {
     switch (DL_Interrupt_getPendingGroup(DL_INTERRUPT_GROUP_1))         // 1. ¿Qué periférico del grupo?
     {
-        case BUTTONS_INT_IIDX:                                          //    GPIOA
+        case GPIO_BUTTONS_INT_IIDX:                                     //    GPIOA
         {
             uint32_t pending = DL_GPIO_getEnabledInterruptStatus(       // 2. ¿Qué pines? (MIS)
-                    BUTTONS_PORT, BUTTONS_ButtonInterrupt_PIN | BUTTONS_AUX_PIN);
-            DL_GPIO_clearInterruptStatus(BUTTONS_PORT, pending);        // 3. Limpiar sus banderas
+                    GPIO_BUTTONS_PORT, GPIO_BUTTONS_ButtonInterrupt_PIN | GPIO_BUTTONS_AUX_PIN);
+            DL_GPIO_clearInterruptStatus(GPIO_BUTTONS_PORT, pending);   // 3. Limpiar sus banderas
 
-            if (pending & BUTTONS_ButtonInterrupt_PIN)                  // 4. Un callback por pin
+            if (pending & GPIO_BUTTONS_ButtonInterrupt_PIN)             // 4. Un callback por pin
             {
-                GPIO_EXTI_Callback(BUTTONS_ButtonInterrupt_PIN);
+                GPIO_EXTI_Callback(GPIO_BUTTONS_ButtonInterrupt_PIN);
             }
-            if (pending & BUTTONS_AUX_PIN)
+            if (pending & GPIO_BUTTONS_AUX_PIN)
             {
-                GPIO_EXTI_Callback(BUTTONS_AUX_PIN);
+                GPIO_EXTI_Callback(GPIO_BUTTONS_AUX_PIN);
             }
             break;
         }
@@ -644,8 +641,8 @@ gdb-multiarch Debug/GPIO_Interrupt.out -ex "target extended-remote :3333" -ex "m
 | `GPIO_MODE_IT_RISING` / `_FALLING` | `Trigger Polarity` en SysConfig → `DL_GPIO_setUpperPinsPolarity()` | |
 | `EXTI0_IRQHandler`, `EXTI15_10_IRQHandler`… → `HAL_GPIO_EXTI_IRQHandler(pin)` | `GROUP1_IRQHandler` (uno para todo) | La ISR hace a mano el trabajo de `HAL_GPIO_EXTI_IRQHandler()` |
 | `HAL_GPIO_EXTI_IRQHandler()` limpia `PR` | `DL_GPIO_clearInterruptStatus()` | En MSPM0 la limpias tú |
-| `HAL_GPIO_EXTI_Callback(GPIO_Pin)` + `if (GPIO_Pin == KEY_Pin)` | `GPIO_EXTI_Callback(gpioPin)` + `if (gpioPin == BUTTONS_ButtonInterrupt_PIN)` | DriverLib no lo trae: lo escribes tú y lo llama la ISR |
-| CubeMX genera `HAL_NVIC_EnableIRQ(EXTI0_IRQn)` | `NVIC_EnableIRQ(BUTTONS_INT_IRQN)` en `main()` | SysConfig no lo genera |
+| `HAL_GPIO_EXTI_Callback(GPIO_Pin)` + `if (GPIO_Pin == KEY_Pin)` | `GPIO_EXTI_Callback(gpioPin)` + `if (gpioPin == GPIO_BUTTONS_ButtonInterrupt_PIN)` | DriverLib no lo trae: lo escribes tú y lo llama la ISR |
+| CubeMX genera `HAL_NVIC_EnableIRQ(EXTI0_IRQn)` | `NVIC_EnableIRQ(GPIO_BUTTONS_INT_IRQN)` en `main()` | SysConfig no lo genera |
 | `HAL_NVIC_SetPriority(EXTI0_IRQn, 1, 0)` | `Interrupt Priority` en SysConfig | Afecta a todo `INT_GROUP1` |
 | `HAL_GetTick()` | `millis()` (propia) | Ver [ButtonToggleLed](/PerifericosBasicos/ButtonToggleLed/README.md#contador-de-milisegundos-con-systick) |
 | `GPIO_PULLUP` / `GPIO_PULLDOWN` | `Internal Resistor` = `Pull-Up Resistor` / `Pull-Down Resistor` | |
@@ -655,7 +652,7 @@ gdb-multiarch Debug/GPIO_Interrupt.out -ex "target extended-remote :3333" -ex "m
 - Al grabar, los dos LEDs arrancan **apagados**.
 - Al **soltar** el botón de la placa (`PA18`), el LED azul cambia de estado al instante. Mientras lo mantienes pulsado no pasa nada.
 - Al **pulsar** el botón externo (`PA23`), el LED externo cambia de estado. Los dos botones son independientes y se pueden pulsar a la vez.
-- Si **ningún botón responde** pero el programa no está colgado: falta `NVIC_EnableIRQ(BUTTONS_INT_IRQN)` en `main()`, o no marcaste `Enable Interrupts` en SysConfig.
+- Si **ningún botón responde** pero el programa no está colgado: falta `NVIC_EnableIRQ(GPIO_BUTTONS_INT_IRQN)` en `main()`, o no marcaste `Enable Interrupts` en SysConfig.
 - Si **el programa se cuelga con la primera pulsación**: revisa el nombre de `GROUP1_IRQHandler`. Detén el programa con GDB: si está en `Default_Handler`, el nombre está mal escrito.
 - Si **solo responde `PA18`**: revisa la conexión del botón externo (de `PA23` a `3V3`) y que tenga `Pull-Down Resistor` y `Trigger on Rising Edge`.
 - Si **un LED cambia sin pulsar su botón**: no se está limpiando la bandera con `DL_GPIO_clearInterruptStatus()`.

@@ -23,7 +23,7 @@ const ProjectConfig = scripting.addModule("/ti/project_config/ProjectConfig");
 /**
  * Write custom configuration values to the imported modules.
  */
-GPIO1.$name                          = "LEDS";
+GPIO1.$name                          = "GPIO_LEDS";
 GPIO1.associatedPins.create(2);
 GPIO1.associatedPins[0].$name        = "BLUE";
 GPIO1.associatedPins[0].assignedPort = "PORTA";
@@ -40,7 +40,7 @@ Board.peripheral.$assign          = "DEBUGSS";
 Board.peripheral.swclkPin.$assign = "PA20";
 Board.peripheral.swdioPin.$assign = "PA19";
 
-GPIO2.$name                              = "BUTTONS";
+GPIO2.$name                              = "GPIO_BUTTONS";
 GPIO2.associatedPins.create(2);
 GPIO2.associatedPins[0].direction        = "INPUT";
 GPIO2.associatedPins[0].$name            = "ButtonInterrupt";

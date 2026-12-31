@@ -120,15 +120,12 @@ Las secciones **¿Por qué funciona así?** y **Equivalencia con STM32 HAL** son
 |---|---|
 | `SYSCFG_DL_init()` | Aplica todo lo configurado en SysConfig. Siempre es la primera línea de `main()` |
 | `DL_GPIO_…`, `DL_TimerG_…`, `DL_UART_Main_…` | Funciones de DriverLib. El prefijo dice a qué periférico pertenecen |
-| `LEDS_PORT`, `UART_0_INST`, `TIMER_BLUE_INST` | Macros que SysConfig crea a partir de los nombres que tú pones |
+| `GPIO_LEDS_PORT`, `UART_0_INST`, `TIMER_BLUE_INST` | Macros que SysConfig crea a partir de los nombres que tú pones |
 | `DELAY_MS(500)` | Macro propia: espera 500 ms sin hacer nada más |
 | `UART_Transmit()`, `millis()`, `Servo_SetAngle()` | Funciones propias, escritas en el `main.c` del ejemplo |
 | `…_IRQHandler`, `SysTick_Handler` | Funciones que llama el hardware, no tu código, cuando ocurre una interrupción |
 | `static` delante de una función o variable global | Solo se usa dentro de ese archivo |
 | `/* USER CODE BEGIN … */` | Solo comentarios, una costumbre de STM32 para ordenar el archivo. No hacen nada |
-
->[!Note]
->En unos proyectos el grupo de LEDs se llama `GPIO_LEDS` y en otros, `LEDS`. Es solo un nombre: las macros empiezan por `GPIO_LEDS_` o por `LEDS_`. Fíjate en cuál usa cada tutorial si copias código de uno a otro.
 
 ## C que quizá no hayas visto
 No hace falta dominar esto para hacer funcionar los ejemplos, pero te ayudará a leerlos:

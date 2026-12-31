@@ -52,13 +52,13 @@ static void Timer_PeriodElapsedCallback(GPTIMER_Regs *timer)
     // Alterna PA0 cuando TIMG0 genera la interrupción
     if (timer == TIMER_BLUE_INST)
     {
-        DL_GPIO_togglePins(LEDS_PORT, LEDS_BLUE_PIN);
+        DL_GPIO_togglePins(GPIO_LEDS_PORT, GPIO_LEDS_BLUE_PIN);
     }
 
     // Alterna PA14 cuando TIMG6 genera la interrupción
     if (timer == TIMER_EXT_INST)
     {
-        DL_GPIO_togglePins(LEDS_PORT, LEDS_EXT_PIN);
+        DL_GPIO_togglePins(GPIO_LEDS_PORT, GPIO_LEDS_EXT_PIN);
     }
 }
 

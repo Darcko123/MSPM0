@@ -344,7 +344,7 @@ Sigue los pasos 1 a 4 del [Blink](/PerifericosBasicos/HelloWorld/README.md#confi
   >¿Prefieres partir del proyecto ya hecho? Impórtalo como se explica en [Usar un proyecto ya hecho](/PerifericosBasicos/README.md#usar-un-proyecto-ya-hecho). Los pasos siguientes te servirán para entender su configuración.
 
 ## 2. Configurar los LEDs
-Igual que en el [paso 2 del GPIO_Interrupt](/PerifericosBasicos/GPIO_Interrupt/README.md#2-configurar-los-leds): un módulo `GPIO` llamado **`LEDS`** con dos salidas.
+Igual que en el [paso 2 del GPIO_Interrupt](/PerifericosBasicos/GPIO_Interrupt/README.md#2-configurar-los-leds): un módulo `GPIO` llamado **`GPIO_LEDS`** con dos salidas.
 
   | Campo | Pin 1 | Pin 2 |
   |---|---|---|
@@ -355,7 +355,7 @@ Igual que en el [paso 2 del GPIO_Interrupt](/PerifericosBasicos/GPIO_Interrupt/R
   | `Assigned Pin` | `0` | `14` |
 
   >[!Tip]
-  >Si prefieres otro pin para el LED externo, cámbialo en SysConfig: el código no cambia porque usa las macros `LEDS_EXT_*`. Evita `PA1` (*open-drain*), `PA18` (botón y BSL) y `PA19`/`PA20` (SWD).
+  >Si prefieres otro pin para el LED externo, cámbialo en SysConfig: el código no cambia porque usa las macros `GPIO_LEDS_EXT_*`. Evita `PA1` (*open-drain*), `PA18` (botón y BSL) y `PA19`/`PA20` (SWD).
 
   Comprueba en el dibujo del chip que los pines 1 (`PA0`) y 18 (`PA14`) están en verde. Con los del SWD, el contador debe decir `GPIO Used 4/28`.
 
@@ -514,13 +514,13 @@ static void Timer_PeriodElapsedCallback(GPTIMER_Regs *timer)
     // Alterna PA0 cuando TIMG0 genera la interrupción
     if (timer == TIMER_BLUE_INST)
     {
-        DL_GPIO_togglePins(LEDS_PORT, LEDS_BLUE_PIN);
+        DL_GPIO_togglePins(GPIO_LEDS_PORT, GPIO_LEDS_BLUE_PIN);
     }
 
     // Alterna PA14 cuando TIMG6 genera la interrupción
     if (timer == TIMER_EXT_INST)
     {
-        DL_GPIO_togglePins(LEDS_PORT, LEDS_EXT_PIN);
+        DL_GPIO_togglePins(GPIO_LEDS_PORT, GPIO_LEDS_EXT_PIN);
     }
 }
 ```
@@ -588,13 +588,13 @@ static void Timer_PeriodElapsedCallback(GPTIMER_Regs *timer)
     // Alterna PA0 cuando TIMG0 genera la interrupción
     if (timer == TIMER_BLUE_INST)
     {
-        DL_GPIO_togglePins(LEDS_PORT, LEDS_BLUE_PIN);
+        DL_GPIO_togglePins(GPIO_LEDS_PORT, GPIO_LEDS_BLUE_PIN);
     }
 
     // Alterna PA14 cuando TIMG6 genera la interrupción
     if (timer == TIMER_EXT_INST)
     {
-        DL_GPIO_togglePins(LEDS_PORT, LEDS_EXT_PIN);
+        DL_GPIO_togglePins(GPIO_LEDS_PORT, GPIO_LEDS_EXT_PIN);
     }
 }
 
@@ -676,7 +676,7 @@ gdb-multiarch Debug/TimerInterrupt.out -ex "target extended-remote :3333" -ex "m
 | `TIM2_IRQHandler` → `HAL_TIM_IRQHandler()` → callback | `TIMG0_IRQHandler` → `Timer_PeriodElapsedCallback()` | La ISR hace a mano el trabajo de `HAL_TIM_IRQHandler()` |
 | `HAL_TIM_PeriodElapsedCallback()` común + `if (htim->Instance == TIM2)` | `Timer_PeriodElapsedCallback()` común + `if (timer == TIMER_BLUE_INST)` | El *callback* lo escribe el usuario; DriverLib no lo trae |
 | `HAL_TIM_IRQHandler()` limpia `UIF` | `DL_TimerG_getPendingInterrupt()` limpia la bandera al leer `IIDX` | |
-| `HAL_GPIO_TogglePin(GPIOB, GPIO_PIN_12)` | `DL_GPIO_togglePins(LEDS_PORT, LEDS_BLUE_PIN)` | |
+| `HAL_GPIO_TogglePin(GPIOB, GPIO_PIN_12)` | `DL_GPIO_togglePins(GPIO_LEDS_PORT, GPIO_LEDS_BLUE_PIN)` | |
 
 # Resultado Esperado
 

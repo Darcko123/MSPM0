@@ -40,7 +40,7 @@ static void GPIO_EXTI_Callback(uint32_t gpioPin);
 int main(void)
 {
     SYSCFG_DL_init();   /* Reloj, GPIO y SysTick, todo lo configurado en GPIO_Interrupt.syscfg */
-    NVIC_EnableIRQ(BUTTONS_INT_IRQN);   // Sin esto, GROUP1_IRQHandler() nunca se ejecuta
+    NVIC_EnableIRQ(GPIO_BUTTONS_INT_IRQN);  // Sin esto, GROUP1_IRQHandler() nunca se ejecuta
 
     /* Infinite loop */
     while (1) {
@@ -59,7 +59,7 @@ uint32_t millis(void)
 }
 
 /**
- * @brief  Callback ejecutado cuando un pin de BUTTONS detecta un flanco.
+ * @brief  Callback ejecutado cuando un pin de GPIO_BUTTONS detecta un flanco.
  *         Equivalente a HAL_GPIO_EXTI_Callback() en STM32.
  * @param  gpioPin: pin que generó la interrupción.
  * @retval None
@@ -68,16 +68,16 @@ static void GPIO_EXTI_Callback(uint32_t gpioPin)
 {
     uint32_t now = millis();
 
-    if (gpioPin == BUTTONS_ButtonInterrupt_PIN && (now - lastKeyTick) > DEBOUNCE_MS)
+    if (gpioPin == GPIO_BUTTONS_ButtonInterrupt_PIN && (now - lastKeyTick) > DEBOUNCE_MS)
     {
         lastKeyTick = now;
-        DL_GPIO_togglePins(LEDS_PORT, LEDS_BLUE_PIN);
+        DL_GPIO_togglePins(GPIO_LEDS_PORT, GPIO_LEDS_BLUE_PIN);
     }
 
-    if (gpioPin == BUTTONS_AUX_PIN && (now - lastBtnTick) > DEBOUNCE_MS)
+    if (gpioPin == GPIO_BUTTONS_AUX_PIN && (now - lastBtnTick) > DEBOUNCE_MS)
     {
         lastBtnTick = now;
-        DL_GPIO_togglePins(LEDS_PORT, LEDS_EXT_PIN);
+        DL_GPIO_togglePins(GPIO_LEDS_PORT, GPIO_LEDS_EXT_PIN);
     }
 }
 
@@ -100,19 +100,19 @@ void GROUP1_IRQHandler(void)
 {
     switch (DL_Interrupt_getPendingGroup(DL_INTERRUPT_GROUP_1))         // 1. ¿Qué periférico del grupo?
     {
-        case BUTTONS_INT_IIDX:                                          //    GPIOA
+        case GPIO_BUTTONS_INT_IIDX:                                     //    GPIOA
         {
             uint32_t pending = DL_GPIO_getEnabledInterruptStatus(       // 2. ¿Qué pines? (MIS)
-                    BUTTONS_PORT, BUTTONS_ButtonInterrupt_PIN | BUTTONS_AUX_PIN);
-            DL_GPIO_clearInterruptStatus(BUTTONS_PORT, pending);        // 3. Limpiar sus banderas
+                    GPIO_BUTTONS_PORT, GPIO_BUTTONS_ButtonInterrupt_PIN | GPIO_BUTTONS_AUX_PIN);
+            DL_GPIO_clearInterruptStatus(GPIO_BUTTONS_PORT, pending);   // 3. Limpiar sus banderas
 
-            if (pending & BUTTONS_ButtonInterrupt_PIN)                  // 4. Un callback por pin
+            if (pending & GPIO_BUTTONS_ButtonInterrupt_PIN)             // 4. Un callback por pin
             {
-                GPIO_EXTI_Callback(BUTTONS_ButtonInterrupt_PIN);
+                GPIO_EXTI_Callback(GPIO_BUTTONS_ButtonInterrupt_PIN);
             }
-            if (pending & BUTTONS_AUX_PIN)
+            if (pending & GPIO_BUTTONS_AUX_PIN)
             {
-                GPIO_EXTI_Callback(BUTTONS_AUX_PIN);
+                GPIO_EXTI_Callback(GPIO_BUTTONS_AUX_PIN);
             }
             break;
         }

@@ -41,7 +41,7 @@ Board.peripheral.$assign          = "DEBUGSS";
 Board.peripheral.swclkPin.$assign = "PA20";
 Board.peripheral.swdioPin.$assign = "PA19";
 
-GPIO2.$name                         = "LEDS";
+GPIO2.$name                         = "GPIO_LEDS";
 GPIO2.associatedPins[0].$name       = "BLUE";
 GPIO2.associatedPins[0].assignedPin = "0";
 

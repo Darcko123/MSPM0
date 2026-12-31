@@ -26,7 +26,7 @@ const ProjectConfig = scripting.addModule("/ti/project_config/ProjectConfig");
 /**
  * Write custom configuration values to the imported modules.
  */
-GPIO1.$name                          = "LEDS";
+GPIO1.$name                          = "GPIO_LEDS";
 GPIO1.associatedPins[0].$name        = "BLUE";
 GPIO1.associatedPins[0].assignedPin  = "0";
 GPIO1.associatedPins[0].assignedPort = "PORTA";

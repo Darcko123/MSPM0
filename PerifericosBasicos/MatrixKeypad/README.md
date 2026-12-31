@@ -179,7 +179,7 @@ Estos tres módulos se configuran igual que en los tutoriales anteriores:
   |---|---|---|---|
   | `SYSTICK` | — | `Period` = `32000` (1 ms), con interrupción y arranque habilitados | [ButtonToggleLed, paso 4](/PerifericosBasicos/ButtonToggleLed/README.md#4-configurar-el-systick) |
   | `UART` | `UART_0` | `115200`, 8N1, `Enable FIFOs` ✅, TX en `PA10` y RX en `PA11` | [UART, paso 2](/PerifericosBasicos/UART/README.md#2-configurar-el-uart) |
-  | `GPIO` | `LEDS` | Pin `BLUE`, salida en `PA0`, `Initial Value` = `Set` | [GPIO_Interrupt, paso 2](/PerifericosBasicos/GPIO_Interrupt/README.md#2-configurar-los-leds) |
+  | `GPIO` | `GPIO_LEDS` | Pin `BLUE`, salida en `PA0`, `Initial Value` = `Set` | [GPIO_Interrupt, paso 2](/PerifericosBasicos/GPIO_Interrupt/README.md#2-configurar-los-leds) |
 
   El LED azul queda configurado pero `main.c` no lo usa: `Set` lo mantiene **apagado**, porque es activo en bajo.
 

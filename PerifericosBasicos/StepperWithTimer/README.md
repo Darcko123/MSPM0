@@ -229,7 +229,7 @@ En `SysConfig` → `TIMER` pulsa `ADD` y rellena estos campos:
   Comprueba que `Timer Clock Frequency` dice **`1.00 MHz`**. Si no, todos los retardos y la velocidad del motor saldrán mal en la misma proporción.
 
 ## 4. Configurar el LED
-Añade otro módulo `GPIO` llamado **`LEDS`** con un pin **`BLUE`**: salida en `PA0`, `Initial Value` = `Cleared`.
+Añade otro módulo `GPIO` llamado **`GPIO_LEDS`** con un pin **`BLUE`**: salida en `PA0`, `Initial Value` = `Cleared`.
 
   `main.c` no lo usa, pero sirve de indicador: el LED azul es activo en bajo, así que con `Cleared` se **enciende** en cuanto termina `SYSCFG_DL_init()`. Si lo prefieres apagado, cambia el valor inicial a `Set`.
 
