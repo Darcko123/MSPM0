@@ -9,6 +9,7 @@
 - [Comunicación I2C en MSPM0](#comunicación-i2c-en-mspm0)
   - [Índice](#índice)
   - [Introducción](#introducción)
+  - [¿Qué es el I2C y para qué sirve?](#qué-es-el-i2c-y-para-qué-sirve)
   - [Características Principales](#características-principales)
   - [Componentes Requeridos](#componentes-requeridos)
 - [Conceptos Básicos](#conceptos-básicos)
@@ -74,6 +75,26 @@ La diferencia principal es que DriverLib **no tiene** equivalentes a `HAL_I2C_Is
 
 >[!Tip]
 >Este tutorial parte del [UART](/PerifericosBasicos/UART/README.md) y del `millis()` del [ButtonToggleLed](/PerifericosBasicos/ButtonToggleLed/README.md#contador-de-milisegundos-con-systick). Para el ejemplo por interrupción conviene haber hecho también el [GPIO_Interrupt](/PerifericosBasicos/GPIO_Interrupt/README.md).
+
+## ¿Qué es el I2C y para qué sirve?
+El **I2C** es una forma de conectar la placa con sensores, pantallas y memorias usando solo **dos cables**, por muchos dispositivos que haya. Se parece a una clase: todos escuchan, pero solo responde aquel a quien el profesor llama por su nombre. El profesor es el microcontrolador (el **maestro**) y el nombre es la **dirección**, un número propio de cada dispositivo.
+
+La mayoría de los módulos para aficionados (acelerómetros, sensores de temperatura, relojes, pantallas OLED) usan I2C.
+
+**Pasos generales para hablar con un dispositivo I2C**
+1. En SysConfig, añade un módulo `I2C` como maestro y elige los pines SCL y SDA ([paso 2](#2-configurar-el-i2c)).
+2. Conecta SCL, SDA, alimentación y GND, con resistencias *pull-up* si el módulo no las trae ([paso 7](#7-conexiones-físicas)).
+3. Averigua la dirección del dispositivo con el [escáner](#escáner-del-bus-i2c).
+4. Busca en su hoja de datos qué **registro** contiene lo que quieres y léelo con [`I2C_Mem_Read()`](#funciones-de-acceso-a-registros).
+
+>[!Note]
+>La función que mueve los datos, `I2C_Transfer()`, es larga porque DriverLib no trae una equivalente. **No hace falta entenderla para usarla**: cópiala tal cual, haz funcionar el escáner y vuelve a ella más adelante.
+
+>[!Important]
+>Los proyectos de este tutorial **todavía no están en el repositorio**. Aquí tienes el código completo y la configuración para crearlos tú, a partir del [paso 1](#1-crear-el-proyecto). Los comandos para grabar funcionan una vez creados y compilados en la carpeta `PerifericosBasicos/I2C/`.
+
+>[!Tip]
+>Si algún término no te suena, búscalo en el [glosario](/PerifericosBasicos/README.md#glosario).
 
 ## Características Principales
 - ✅ Configuración del módulo `I2C` de SysConfig como maestro a 100 kHz.
@@ -184,7 +205,7 @@ Sigue los pasos 1 a 4 del [Blink](/PerifericosBasicos/HelloWorld/README.md#confi
 
   No te olvides de cambiar el encapsulado a **`VQFN-32(RHB)`** y de bajar la optimización a **`0`**.
 
-  Copia también [ANSII_Codes.h](/Librerias/ANSII_Codes/) (los códigos de color para la terminal) en la carpeta del proyecto, junto a `main.c`.
+  Copia también [`ANSII_Codes.h`](/PerifericosBasicos/UART/UART_SendData_Polling/ANSII_Codes.h) (los códigos de color para la terminal) en la carpeta del proyecto, junto a `main.c`.
 
 ## 2. Configurar el I2C
   - En SysConfig, en la columna izquierda, busca `MSPM0 Driver Library` > `I2C` y haz clic en `ADD`.
@@ -1225,7 +1246,7 @@ XFER_IDLE --(cada 500 ms)--> XFER_BUSY --(I2C_MemRxCpltCallback)--> XFER_DONE --
 >Para reducir las interrupciones, sube `RX FIFO Trigger Level` en SysConfig. Con `RX FIFO contains >= 4 bytes`, la ráfaga de 14 bytes necesita unas 4 en lugar de 14: los 2 últimos bytes los recoge `RX_DONE`. El código no cambia.
 
 # Cargar el Programa en la Placa
-Compila el proyecto en CCS (`Ctrl + B`) y usa el script del repositorio, que busca el `.out` por el nombre del proyecto:
+Compila el proyecto en CCS (`Ctrl + B`) y usa el script del repositorio, desde la raíz. Busca el `.out` por el nombre del proyecto:
 
 ```bash
 ./scripts/flash.sh I2C_Scanner

@@ -8,6 +8,7 @@
 - [Botón y LED (ButtonToggleLed) en MSPM0](#botón-y-led-buttontoggleled-en-mspm0)
   - [Índice](#índice)
   - [Introducción](#introducción)
+  - [¿Qué es una entrada digital y para qué sirve?](#qué-es-una-entrada-digital-y-para-qué-sirve)
   - [Características Principales](#características-principales)
   - [Componentes Requeridos](#componentes-requeridos)
 - [Configuración del Proyecto en CCS](#configuración-del-proyecto-en-ccs)
@@ -32,6 +33,7 @@
 - [¿Por qué funciona así?](#por-qué-funciona-así)
 - [Equivalencia con STM32 HAL](#equivalencia-con-stm32-hal)
 - [Resultado Esperado](#resultado-esperado)
+- [Estructura del Directorio](#estructura-del-directorio)
 - [Próximas Implementaciones](#próximas-implementaciones)
 - [Referencias](#referencias)
 - [Licencia](#licencia)
@@ -43,6 +45,20 @@ El objetivo del tutorial es aprender a configurar un pin como **entrada** con Sy
 
 >[!Tip]
 >Este tutorial parte del [Blink (Hola Mundo)](/PerifericosBasicos/HelloWorld/README.md). Si no lo has hecho, empieza por ahí: aquí no se repiten la creación del proyecto, el IOMUX ni las funciones de salida (`setPins`, `clearPins`, `togglePins`).
+
+## ¿Qué es una entrada digital y para qué sirve?
+Una **entrada digital** es un pin GPIO que el programa **lee** en lugar de controlar. Devuelve un `1` si en el pin hay 3,3 V y un `0` si hay 0 V. Sirve para botones, interruptores, finales de carrera y sensores que solo responden sí o no.
+
+Una entrada necesita siempre algo que fije su valor. Si el pin queda "al aire" (con el botón suelto, por ejemplo), lee unos y ceros al azar. De eso se encarga una resistencia ***pull-down*** (lo lleva a 0) o ***pull-up*** (lo lleva a 1).
+
+**Pasos generales para leer un botón**
+1. En SysConfig, añade un módulo `GPIO` con el pin como `Input` y elige la resistencia, si el circuito no la trae ([paso 3](#3-configurar-el-pin-del-botón)).
+2. Llama a `SYSCFG_DL_init()` al principio de `main()`.
+3. Lee el pin con `DL_GPIO_readPins()` y compáralo con `0`.
+4. Filtra los rebotes: un botón real cambia varias veces cada vez que lo pulsas.
+
+>[!Tip]
+>Si algún término no te suena, búscalo en el [glosario](/PerifericosBasicos/README.md#glosario).
 
 ## Características Principales
 - ✅ Configuración de `PA18` como entrada digital (con la resistencia *pull-down* externa de la placa).
@@ -73,6 +89,9 @@ Sigue los pasos 1 a 4 del [Blink](/PerifericosBasicos/HelloWorld/README.md#confi
   | Configuración | `empty_mspm0g3507.syscfg` | `ButtonToggleLed.syscfg` |
 
   No te olvides de cambiar el encapsulado a **`VQFN-32(RHB)`** y de bajar la optimización a **`0`**.
+
+  >[!Tip]
+  >¿Prefieres partir del proyecto ya hecho? Impórtalo como se explica en [Usar un proyecto ya hecho](/PerifericosBasicos/README.md#usar-un-proyecto-ya-hecho). Los pasos siguientes te servirán para entender su configuración.
 
 ## 2. Configurar los LEDs
 Añade un módulo `GPIO` (como en el paso 5 del Blink) con el nombre **`GPIO_LEDS`** y dos pines. Para añadir el segundo pin, pulsa `ADD` dentro de `Group Pins`.
@@ -296,15 +315,17 @@ Funciona, pero tiene dos problemas:
 - Durante los 250 ms la CPU no hace nada más.
 
 ## 2. Anti-Rebote con `millis()`
-Al pulsar un botón mecánico, los contactos rebotan durante unos milisegundos antes de quedarse fijos. Sin filtrarlo, el programa ve varias pulsaciones en lugar de una:
+Al pulsar un botón mecánico, los contactos rebotan durante unos milisegundos antes de quedarse fijos. Sin filtrarlo, el programa ve varias pulsaciones en lugar de una (arriba = `1`, pulsado; abajo = `0`, suelto):
 
 ```
-Lo que haces:     ─────┐                       ┌─────
-                       └───────────────────────┘
-Lo que lee PA18:  ─────┐ ┌┐ ┌┐┌─────────────────┐┌┐ ┌──
-                       └─┘└─┘└┘                 └┘└─┘
-                       └ rebote ┘               └ rebote ┘
-                        (< 50 ms)                (< 50 ms)
+                       ┌───────────────────────┐
+Lo que haces:     ─────┘                       └───────────
+
+                       ┌┐┌┐┌───────────────────┐┌┐┌┐
+Lo que lee PA18:  ─────┘└┘└┘                   └┘└┘└───────
+                       └─┬─┘                   └─┬─┘
+                      rebote                  rebote
+                     (< 50 ms)               (< 50 ms)
 ```
 
 Esta versión ignora el botón durante `DEBOUNCE_MS` después de cada cambio del LED, usando `millis()` en lugar de un retardo bloqueante:
@@ -398,7 +419,7 @@ while (1) {
 >Si los LEDs cambian solos o una pulsación cuenta doble, sube `DEBOUNCE_MS` (algunos botones rebotan durante 20-30 ms). Si notas el botón lento, bájalo. `LONG_PRESS_MS` también se puede ajustar a tu gusto.
 
 ## Código completo de `main.c`
-Junta `millis()` con la implementación 4. Las otras tres se pueden probar sustituyendo el contenido del `while (1)`.
+Está en [`main.c`](/PerifericosBasicos/ButtonToggleLed/ButtonToggleLed/main.c) y junta `millis()` con la implementación 4. Aquí se omiten la cabecera y las marcas `USER CODE`. Las otras tres se pueden probar sustituyendo el contenido del `while (1)`.
 
 ```C
 #include "ti_msp_dl_config.h"
@@ -467,7 +488,13 @@ openocd -f interface/cmsis-dap.cfg -c "cmsis-dap vid_pid 0x1a86 0x8012" \
         -c "program Debug/ButtonToggleLed.out verify reset exit"
 ```
 
-Para depurar paso a paso:
+O con el script del repositorio, desde la raíz:
+
+```bash
+./scripts/flash.sh ButtonToggleLed
+```
+
+Para depurar paso a paso, deja abierto el servidor GDB en otra terminal ([cómo se hace](/PerifericosBasicos/HelloWorld/README.md#depurar-paso-a-paso)) y ejecuta:
 
 ```bash
 gdb-multiarch Debug/ButtonToggleLed.out -ex "target extended-remote :3333" -ex "monitor reset halt" -ex "break main" -ex "continue"
@@ -512,6 +539,17 @@ gdb-multiarch Debug/ButtonToggleLed.out -ex "target extended-remote :3333" -ex "
 - Si **todas las pulsaciones son largas** o **todas cortas**: comprueba que `Period (In MCLK Cycles)` es `32000` y que `Calculated Period` dice `1.00 ms`.
 - Si una pulsación **cambia el LED dos veces** o cambian los dos LEDs: los rebotes se están colando. Sube `DEBOUNCE_MS`.
 - Si nada funciona y tenías pulsado el botón al encender o al pulsar `NRST`: arrancó el *bootloader*. Suelta el botón y pulsa `NRST`.
+
+# Estructura del Directorio
+
+```
+ButtonToggleLed/
+├── README.md
+├── images/                      # Capturas de SysConfig
+└── ButtonToggleLed/             # Proyecto de Code Composer Studio
+    ├── main.c                   # Lectura del botón y millis()
+    └── ButtonToggleLed.syscfg   # Configuración de los pines y del SysTick
+```
 
 # Próximas Implementaciones
 - [GPIO_Interrupt](/PerifericosBasicos/GPIO_Interrupt/): detectar la pulsación de `PA18` con una interrupción por flanco de subida (`GROUP1_IRQHandler`) en lugar de leer el botón en el `while (1)`.

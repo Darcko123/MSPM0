@@ -8,6 +8,7 @@
 - [Teclado Matricial 4x4 (MatrixKeypad) en MSPM0](#teclado-matricial-4x4-matrixkeypad-en-mspm0)
   - [Índice](#índice)
   - [Introducción](#introducción)
+  - [¿Qué es un teclado matricial y para qué sirve?](#qué-es-un-teclado-matricial-y-para-qué-sirve)
   - [Características Principales](#características-principales)
   - [Componentes Requeridos](#componentes-requeridos)
 - [Funcionamiento de un Teclado Matricial](#funcionamiento-de-un-teclado-matricial)
@@ -47,6 +48,22 @@ Es la versión MSPM0 del [tutorial de MatrixKeypad en STM32](https://github.com/
 
 >[!Tip]
 >Este tutorial parte del [ButtonToggleLed](/PerifericosBasicos/ButtonToggleLed/README.md) (entradas, `millis()` y anti-rebote) y del [UART](/PerifericosBasicos/UART/README.md) (`UART_Transmit()`, colores ANSI y terminal serial). Si no los has hecho, empieza por ahí: aquí no se repiten esas explicaciones.
+
+## ¿Qué es un teclado matricial y para qué sirve?
+Es un conjunto de botones conectados en **filas y columnas** en lugar de uno a uno, para ahorrar pines: 16 teclas con solo 8 pines. Es el teclado de las alarmas, las cerraduras electrónicas y las calculadoras.
+
+A cambio, el programa no puede leer una tecla directamente. Tiene que **escanear**: activar las filas de una en una y mirar qué columna responde, muchas veces por segundo.
+
+**Pasos generales para leerlo**
+1. En SysConfig, configura las filas como **salidas** y las columnas como **entradas con *pull-up*** (pasos [2](#2-configurar-las-filas) y [3](#3-configurar-las-columnas)).
+2. Pon una fila a `0` y las demás a `1`.
+3. Lee las columnas: la que esté a `0` indica la tecla pulsada.
+4. Repite con las demás filas y filtra los rebotes.
+
+De los pasos 2 a 4 se encarga la función [`Read_Keypad()`](#función-read_keypad).
+
+>[!Tip]
+>Si algún término no te suena, búscalo en el [glosario](/PerifericosBasicos/README.md#glosario).
 
 ## Características Principales
 - ✅ Lectura de un teclado matricial 4x4 con 8 pines GPIO.
@@ -117,6 +134,9 @@ Sigue los pasos 1 a 3 del [Blink](/PerifericosBasicos/HelloWorld/README.md#confi
 
   >[!Note]
   >Este proyecto compila con la optimización por defecto (`-O2`). Si vas a depurar paso a paso, bájala a **`0`** como en el [paso 4 del Blink](/PerifericosBasicos/HelloWorld/README.md#4-desactivar-la-optimización).
+
+  >[!Tip]
+  >¿Prefieres partir del proyecto ya hecho? Impórtalo como se explica en [Usar un proyecto ya hecho](/PerifericosBasicos/README.md#usar-un-proyecto-ya-hecho). Los pasos siguientes te servirán para entender su configuración.
 
 ## 2. Configurar las Filas
   - En SysConfig, añade un módulo `GPIO` y ponle como nombre **`ROWS`**.

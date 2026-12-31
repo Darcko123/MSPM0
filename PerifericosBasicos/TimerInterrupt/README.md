@@ -8,6 +8,7 @@
 - [Interrupciones por Timer (TimerInterrupt) en MSPM0](#interrupciones-por-timer-timerinterrupt-en-mspm0)
   - [Índice](#índice)
   - [Introducción](#introducción)
+  - [¿Qué es un timer y para qué sirve?](#qué-es-un-timer-y-para-qué-sirve)
   - [Características Principales](#características-principales)
   - [Componentes Requeridos](#componentes-requeridos)
 - [Timers en MSPM0](#timers-en-mspm0)
@@ -36,6 +37,7 @@
 - [¿Por qué funciona así?](#por-qué-funciona-así)
 - [Equivalencia con STM32 HAL](#equivalencia-con-stm32-hal)
 - [Resultado Esperado](#resultado-esperado)
+- [Estructura del Directorio](#estructura-del-directorio)
 - [Próximas Implementaciones](#próximas-implementaciones)
 - [Referencias](#referencias)
 - [Licencia](#licencia)
@@ -52,6 +54,24 @@ Es la versión MSPM0 del [tutorial de TimerInterrupt en STM32](https://github.co
 
 >[!Tip]
 >Este tutorial parte del [GPIO_Interrupt](/PerifericosBasicos/GPIO_Interrupt/README.md). Si no lo has hecho, empieza por ahí: aquí no se repiten `NVIC_EnableIRQ()`, los nombres *weak* de las ISR ni `__WFI()`.
+
+## ¿Qué es un timer y para qué sirve?
+Un **timer** (temporizador) es un contador que avanza solo, al ritmo del reloj del chip, mientras la CPU hace otra cosa. Funciona como un temporizador de cocina: le dices cuánto tiempo quieres, él descuenta y te avisa al llegar a cero. En modo **periódico** vuelve a empezar solo y avisa una y otra vez.
+
+Sirve para parpadear un LED, leer un sensor cada segundo, medir cuánto dura algo o generar señales PWM. La ventaja frente a `DELAY_MS()` es que la CPU queda libre mientras el timer cuenta.
+
+**Pasos generales para una tarea periódica**
+1. En SysConfig, añade un módulo `TIMER` en modo `Periodic` y escribe el periodo que quieres ([paso 3](#3-configurar-los-timers)).
+2. Elige el divisor y el *prescaler* para que ese periodo quepa en el contador (ver [Cálculo de los Parámetros](#cálculo-de-los-parámetros-del-timer)).
+3. Habilita su interrupción (`Zero event`) en SysConfig y en `main()`, con `NVIC_EnableIRQ()`.
+4. Arráncalo con `DL_TimerG_startCounter()`.
+5. Escribe la tarea en su ISR, o en la función a la que llame.
+
+>[!Note]
+>La sección de cálculos es la más larga del tutorial. En una primera lectura puedes ir directamente a la [configuración final](#g-configuración-final), hacer funcionar el ejemplo y volver a los cálculos cuando quieras cambiar los periodos.
+
+>[!Tip]
+>Si algún término no te suena, búscalo en el [glosario](/PerifericosBasicos/README.md#glosario).
 
 ## Características Principales
 - ✅ Configuración del módulo `TIMER` de SysConfig en modo **periódico**.
@@ -320,6 +340,9 @@ Sigue los pasos 1 a 4 del [Blink](/PerifericosBasicos/HelloWorld/README.md#confi
 
   No te olvides de cambiar el encapsulado a **`VQFN-32(RHB)`** y de bajar la optimización a **`0`**.
 
+  >[!Tip]
+  >¿Prefieres partir del proyecto ya hecho? Impórtalo como se explica en [Usar un proyecto ya hecho](/PerifericosBasicos/README.md#usar-un-proyecto-ya-hecho). Los pasos siguientes te servirán para entender su configuración.
+
 ## 2. Configurar los LEDs
 Igual que en el [paso 2 del GPIO_Interrupt](/PerifericosBasicos/GPIO_Interrupt/README.md#2-configurar-los-leds): un módulo `GPIO` llamado **`LEDS`** con dos salidas.
 
@@ -335,8 +358,6 @@ Igual que en el [paso 2 del GPIO_Interrupt](/PerifericosBasicos/GPIO_Interrupt/R
   >Si prefieres otro pin para el LED externo, cámbialo en SysConfig: el código no cambia porque usa las macros `LEDS_EXT_*`. Evita `PA1` (*open-drain*), `PA18` (botón y BSL) y `PA19`/`PA20` (SWD).
 
   Comprueba en el dibujo del chip que los pines 1 (`PA0`) y 18 (`PA14`) están en verde. Con los del SWD, el contador debe decir `GPIO Used 4/28`.
-
-  ![Mapa de pines del VQFN-32 con los pines 1, 18, 23 y 24 asignados](images/MapaPines.png)
 
 ## 3. Configurar los Timers
 En `SysConfig` → `TIMER` pulsa `ADD` dos veces. En cada instancia:
@@ -365,8 +386,6 @@ En `SysConfig` → `TIMER` pulsa `ADD` dos veces. En cada instancia:
   | `Timer Clock Frequency` | `40.00 kHz` |
   | `Timer Period Range And Resolution` | `25.00 us to 1.64 s w/ resolution of 25.00 us` |
   | `Actual Timer Period` | `500.00 ms` |
-
-  ![Instancia TIMER_EXT con BUSCLK, divisor 8, prescaler 100, Periodic Down Counting y 500 ms](images/TimerConfiguration.png)
 
   >[!Warning]
   >Si `Actual Timer Period` no coincide con `Desired Timer Period`, el periodo no da un número entero de cuentas y SysConfig ha redondeado. Repasa el [paso 3 del procedimiento](#d-procedimiento-para-cualquier-periodo).
@@ -512,6 +531,8 @@ Es la misma lógica que `if (htim->Instance == TIM2)` en la versión STM32, así
 >En MSPM0 el *callback* es opcional: como cada timer ya tiene su vector, también podrías invertir el LED directamente dentro de cada ISR. Aquí se usa para que la estructura coincida con la del HAL.
 
 ## Código completo de `main.c`
+Está en [`main.c`](/PerifericosBasicos/TimerInterrupt/TimerInterrupt/main.c):
+
 ```C
 /**
  * @file    main.c
@@ -613,7 +634,13 @@ openocd -f interface/cmsis-dap.cfg -c "cmsis-dap vid_pid 0x1a86 0x8012" \
         -c "program Debug/TimerInterrupt.out verify reset exit"
 ```
 
-Para depurar paso a paso:
+O con el script del repositorio, desde la raíz:
+
+```bash
+./scripts/flash.sh TimerInterrupt
+```
+
+Para depurar paso a paso, deja abierto el servidor GDB en otra terminal ([cómo se hace](/PerifericosBasicos/HelloWorld/README.md#depurar-paso-a-paso)) y ejecuta:
 
 ```bash
 gdb-multiarch Debug/TimerInterrupt.out -ex "target extended-remote :3333" -ex "monitor reset halt" -ex "break Timer_PeriodElapsedCallback" -ex "continue"
@@ -661,6 +688,16 @@ gdb-multiarch Debug/TimerInterrupt.out -ex "target extended-remote :3333" -ex "m
 - Si **el programa se cuelga en el primer cambio**: el nombre de la ISR está mal escrito. Detén el programa con GDB: si está en `Default_Handler`, revisa los nombres.
 - Si **un LED parpadea a otra velocidad**: compara `Actual Timer Period` con `Desired Timer Period` en SysConfig, y que `Calculated Timer Clock Source` diga `4.00 MHz`.
 - Si quieres medirlo con precisión, conecta un osciloscopio o analizador lógico a `PA14`: el pulso en alto debe durar 500 ms.
+
+# Estructura del Directorio
+
+```
+TimerInterrupt/
+├── README.md
+└── TimerInterrupt/             # Proyecto de Code Composer Studio
+    ├── main.c                  # Arranque de los timers, ISR y callback
+    └── TimerInterrupt.syscfg   # Configuración de los pines y de los dos timers
+```
 
 # Próximas Implementaciones
 - Añadir el tercer LED de la versión STM32 (`TIMG7`, 750 ms en `PA15`): un timer más en SysConfig, su ISR y un `if` más en el *callback*.

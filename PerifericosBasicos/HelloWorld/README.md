@@ -8,6 +8,7 @@
 - [Blink (Hola Mundo) en MSPM0](#blink-hola-mundo-en-mspm0)
   - [Índice](#índice)
   - [Introducción](#introducción)
+  - [¿Qué es un GPIO y para qué sirve?](#qué-es-un-gpio-y-para-qué-sirve)
   - [Características Principales](#características-principales)
   - [Componentes Requeridos](#componentes-requeridos)
 - [Configuración del Proyecto en CCS](#configuración-del-proyecto-en-ccs)
@@ -34,6 +35,7 @@
 - [¿Por qué funciona así?](#por-qué-funciona-así)
 - [Equivalencia con STM32 HAL](#equivalencia-con-stm32-hal)
 - [Resultado Esperado](#resultado-esperado)
+- [Estructura del Directorio](#estructura-del-directorio)
 - [Próximas Implementaciones](#próximas-implementaciones)
 - [Referencias](#referencias)
 - [Licencia](#licencia)
@@ -45,6 +47,23 @@ El objetivo del tutorial es guiar paso a paso en la creación del proyecto en Co
 
 >[!Tip]
 >Si vienes de STM32, las comparaciones con CubeMX y la HAL (y la tabla [Equivalencia con STM32 HAL](#equivalencia-con-stm32-hal)) te ayudarán a ubicarte. Si es tu primer microcontrolador, puedes saltártelas: el tutorial se entiende sin ellas.
+
+## ¿Qué es un GPIO y para qué sirve?
+Un **GPIO** (*General Purpose Input/Output*, entrada/salida de propósito general) es un pin del chip que controla tu programa. Puede funcionar de dos formas:
+
+- **Salida**: el programa decide si el pin está a 3,3 V (un `1`) o a 0 V (un `0`). Sirve para encender un LED, activar un relé o hacer sonar un zumbador.
+- **Entrada**: el programa lee si en el pin hay un `1` o un `0`. Sirve para leer un botón o un sensor digital.
+
+Aquí se usa una salida. La entrada se ve en el siguiente tutorial, [ButtonToggleLed](/PerifericosBasicos/ButtonToggleLed/README.md).
+
+**Pasos generales para usar una salida**
+1. En SysConfig, añade un módulo `GPIO`, elige el pin y ponlo como salida ([paso 5](#5-configurar-el-pin-del-led)).
+2. Dale un nombre. SysConfig crea con él las macros que usarás en el código ([paso 6](#6-renombrar-el-grupo-y-el-pin)).
+3. Llama a `SYSCFG_DL_init()` una vez, al principio de `main()`.
+4. Cambia el pin cuando quieras: `DL_GPIO_setPins()` lo pone a 1, `DL_GPIO_clearPins()` a 0 y `DL_GPIO_togglePins()` lo invierte.
+
+>[!Tip]
+>Si algún término no te suena, búscalo en el [glosario](/PerifericosBasicos/README.md#glosario).
 
 ## Características Principales
 - ✅ Creación del proyecto a partir del ejemplo `empty` del MSPM0 SDK.
@@ -194,7 +213,7 @@ A diferencia de CubeMX, no hay botón de "generar código": **SysConfig genera e
 
 # Estructura del Código y Buenas Prácticas
 
-SysConfig **no usa** secciones `USER CODE BEGIN` / `USER CODE END`. La regla es más simple:
+SysConfig **no usa** secciones `USER CODE BEGIN` / `USER CODE END`, como hace CubeMX. En los `main.c` de este repositorio verás esas marcas, pero son comentarios para ordenar el archivo y puedes borrarlas. La regla es más simple:
 
 - `ti_msp_dl_config.c/.h` (en `Debug/`) **se regeneran en cada compilación**. Nunca los edites: perderías los cambios.
 - Tu código va en `main.c`, que SysConfig nunca toca.
@@ -444,6 +463,13 @@ export PATH="$HOME/ti/ti-openocd_1.5.2/openocd/bin:$PATH"
 >[!Warning]
 >No uses el `openocd` de los repositorios de tu distribución (`apt install openocd`): la versión 0.12 no incluye `target/ti_mspm0.cfg` y falla con `Can't find target/ti_mspm0.cfg`.
 
+>[!Note]
+>En Linux, si OpenOCD no encuentra el programador o da un error de permisos (`LIBUSB_ERROR_ACCESS`), copia el archivo de permisos que trae y vuelve a conectar el WCH-LinkE:
+>```bash
+>sudo cp ~/ti/ti-openocd_1.5.2/openocd/share/openocd/contrib/60-openocd.rules /etc/udev/rules.d/
+>sudo udevadm control --reload-rules
+>```
+
 ## Grabar
   - Compila en CCS con `Ctrl + B`.
   - En una terminal, desde la carpeta del proyecto:
@@ -452,8 +478,17 @@ export PATH="$HOME/ti/ti-openocd_1.5.2/openocd/bin:$PATH"
             -c "adapter speed 1000" -f target/ti_mspm0.cfg \
             -c "program Debug/HolaMundo.out verify reset exit"
     ```
+  - Si todo va bien, al final aparece `** Verified OK **` y el LED empieza a parpadear.
+
+O con el script del repositorio, desde la raíz. Ejecuta el mismo comando, busca OpenOCD aunque no esté en el `PATH` y te avisa si falta compilar:
+
+```bash
+./scripts/flash.sh HelloWorld
+```
 
 ## Depurar paso a paso
+Es opcional: sirve para detener el programa y ejecutarlo línea a línea. Usa **dos terminales** abiertas en la carpeta del proyecto. La primera se queda ocupada mientras depuras (se cierra con `Ctrl + C`):
+
   - Terminal 1 (servidor GDB):
     ```bash
     openocd -f interface/cmsis-dap.cfg -c "cmsis-dap vid_pid 0x1a86 0x8012" \
@@ -463,6 +498,17 @@ export PATH="$HOME/ti/ti-openocd_1.5.2/openocd/bin:$PATH"
     ```bash
     gdb-multiarch Debug/HolaMundo.out -ex "target extended-remote :3333" -ex "monitor reset halt" -ex "break main" -ex "continue"
     ```
+
+El programa se detiene al llegar a `main()`. A partir de ahí, escribe estos comandos en la terminal 2:
+
+| Comando de GDB | Qué hace |
+|---|---|
+| `next` | Ejecuta la línea actual y pasa a la siguiente |
+| `step` | Igual, pero entra dentro de las funciones |
+| `print variable` | Muestra el valor de una variable |
+| `break main.c:33` | Pone un punto de parada (*breakpoint*) en esa línea |
+| `continue` | Sigue hasta el próximo *breakpoint*. `Ctrl + C` lo detiene |
+| `quit` | Sale de GDB |
 
 >[!Caution]
 >No reasignes `PA19`/`PA20` en SysConfig ni toques el módulo `Configuration NVM (NONMAIN)`. Podrías dejar el chip sin acceso SWD. La vía de rescate es el BSL por UART: mantén pulsado `BSL/A18`, pulsa `NRST` y graba por el USB-C.
@@ -493,6 +539,17 @@ export PATH="$HOME/ti/ti-openocd_1.5.2/openocd/bin:$PATH"
 - Si el LED se queda **siempre encendido**: la CPU está detenida después de `SYSCFG_DL_init()`. Lo más habitual es que GDB la tenga en pausa (`monitor reset halt` o un *breakpoint*); escribe `continue` o pulsa `NRST`.
 - Si el LED **no enciende nunca**: comprueba que `SYSCFG_DL_init()` se llama al principio de `main()` y que el pin asignado en SysConfig es `PA0`.
 - Si el LED no hace nada y tenías pulsado `BSL/A18` al conectar o al pulsar `NRST`: arrancó el *bootloader*, no tu programa. Suelta el botón y pulsa `NRST`.
+
+# Estructura del Directorio
+
+```
+HelloWorld/
+├── README.md
+├── images/                # Capturas de SysConfig
+└── HolaMundo/             # Proyecto de Code Composer Studio
+    ├── main.c             # Parpadeo del LED con los tres métodos
+    └── HolaMundo.syscfg   # Configuración del pin del LED
+```
 
 # Próximas Implementaciones
 - [ButtonToggleLed](/PerifericosBasicos/ButtonToggleLed/): leer el botón `PA18` y construir un `millis()` con SysTick.

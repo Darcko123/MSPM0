@@ -8,6 +8,7 @@
 - [Motor a Pasos con Timer (StepperWithTimer) en MSPM0](#motor-a-pasos-con-timer-stepperwithtimer-en-mspm0)
   - [Índice](#índice)
   - [Introducción](#introducción)
+  - [¿Qué es un motor a pasos y para qué sirve?](#qué-es-un-motor-a-pasos-y-para-qué-sirve)
   - [Características Principales](#características-principales)
   - [Componentes Requeridos](#componentes-requeridos)
 - [Funcionamiento del Motor 28BYJ-48](#funcionamiento-del-motor-28byj-48)
@@ -51,6 +52,20 @@ Es la versión MSPM0 del [tutorial de StepperWithTimer en STM32](https://github.
 
 >[!Tip]
 >Este tutorial parte del [TimerInterrupt](/PerifericosBasicos/TimerInterrupt/README.md), donde se explican el divisor, el *prescaler* y `LOAD`. Si no lo has hecho, empieza por ahí: aquí solo se aplican las fórmulas.
+
+## ¿Qué es un motor a pasos y para qué sirve?
+Un motor normal gira sin parar mientras tiene corriente. Un **motor a pasos** avanza un ángulo pequeño y fijo (un **paso**) cada vez que se lo ordenas. Contando los pasos sabes cuánto ha girado, sin necesidad de un sensor. Por eso se usa en impresoras 3D, máquinas CNC, persianas y válvulas.
+
+Este tutorial no introduce un periférico nuevo: combina **GPIO** (para activar las bobinas del motor) y un **timer** (para medir el tiempo entre un paso y el siguiente).
+
+**Pasos generales para moverlo**
+1. En SysConfig, configura cuatro pines como salida y un timer que cuente microsegundos (pasos [2](#2-configurar-los-pines-del-motor) y [3](#3-configurar-el-timer)).
+2. Conecta esos pines a un **driver**, el circuito que da al motor la corriente que el chip no puede dar.
+3. Activa las bobinas en el orden de una tabla. Recorrerla al revés invierte el giro.
+4. Espera un poco entre paso y paso: cuanto menos esperes, más rápido gira.
+
+>[!Tip]
+>Si algún término no te suena, búscalo en el [glosario](/PerifericosBasicos/README.md#glosario).
 
 ## Características Principales
 - ✅ Control del motor en modo **full-step** (2048 pasos por vuelta) y **half-step** (4096).
@@ -177,6 +192,9 @@ Sigue los pasos 1 a 3 del [Blink](/PerifericosBasicos/HelloWorld/README.md#confi
   >[!Note]
   >Este proyecto compila con la optimización por defecto (`-O2`). Si vas a depurar paso a paso, bájala a **`0`** como en el [paso 4 del Blink](/PerifericosBasicos/HelloWorld/README.md#4-desactivar-la-optimización).
 
+  >[!Tip]
+  >¿Prefieres partir del proyecto ya hecho? Impórtalo como se explica en [Usar un proyecto ya hecho](/PerifericosBasicos/README.md#usar-un-proyecto-ya-hecho). Los pasos siguientes te servirán para entender su configuración.
+
 ## 2. Configurar los Pines del Motor
   - En SysConfig, añade un módulo `GPIO` y ponle como nombre **`STEPPER`**.
   - En `Group Pins`, pulsa `ADD` hasta tener cuatro pines y configúralos:
@@ -276,7 +294,7 @@ Compila con `Ctrl + B`. En `Debug/syscfg/ti_msp_dl_config.h` aparecen las macros
 Esta sección explica las partes principales. El código completo está en [`main.c`](/PerifericosBasicos/StepperWithTimer/StepperWithTimer/main.c).
 
 ```C
-#define STEPS_PER_REV 4096      // Medios pasos por vuelta
+#define STEPS_PER_REV 4096      // Medios pasos (half-step) por vuelta
 #define CLOCKWISE 0
 #define COUNTER_CLOCKWISE 1
 ```

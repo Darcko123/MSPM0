@@ -8,6 +8,7 @@
 - [Modulación por Ancho de Pulso (PWM) en MSPM0](#modulación-por-ancho-de-pulso-pwm-en-mspm0)
   - [Índice](#índice)
   - [Introducción](#introducción)
+  - [¿Qué es el PWM y para qué sirve?](#qué-es-el-pwm-y-para-qué-sirve)
   - [Características Principales](#características-principales)
   - [Componentes Requeridos](#componentes-requeridos)
 - [Conceptos Básicos](#conceptos-básicos)
@@ -57,6 +58,19 @@ Respecto a STM32 cambian tres cosas:
 
 >[!Tip]
 >Este tutorial parte del [TimerInterrupt](/PerifericosBasicos/TimerInterrupt/README.md), donde se explican el divisor, el *prescaler* y `LOAD`. Si no lo has hecho, empieza por ahí: aquí solo se aplican las fórmulas.
+
+## ¿Qué es el PWM y para qué sirve?
+Un pin digital solo puede estar a 3,3 V o a 0 V. El **PWM** (modulación por ancho de pulso) consigue valores intermedios encendiéndolo y apagándolo muy rápido: si pasa la mitad del tiempo encendido, un LED se ve a media luz. Lo que cambia no es la tensión, sino **cuánto tiempo** está en alto.
+
+Sirve para regular el brillo de un LED, la velocidad de un motor o la posición de un servomotor.
+
+**Pasos generales para generar PWM**
+1. En SysConfig, añade un módulo `TIMER - PWM`: elige la frecuencia y el pin de salida ([paso 2](#2-configurar-el-pwm)).
+2. Llama a `SYSCFG_DL_init()` y arranca el timer con `DL_TimerG_startCounter()`. La señal ya sale sola.
+3. Cambia el tiempo en alto cuando quieras con `DL_TimerG_setCaptureCompareValue()`.
+
+>[!Tip]
+>Si algún término no te suena, búscalo en el [glosario](/PerifericosBasicos/README.md#glosario).
 
 ## Características Principales
 - ✅ Configuración del módulo `TIMER - PWM` de SysConfig.
@@ -212,9 +226,6 @@ Cada grado son unos 11,1 µs, así que la resolución de 1 µs sobra.
 
 Los dos ejemplos se configuran igual. Solo cambian el periodo, el número de canales y el ciclo de trabajo inicial.
 
->[!Tip]
->Los dos proyectos ya están en esta carpeta. Para usarlos sin crearlos desde cero, ve a `File` > `Import` > `Code Composer Studio` > `CCS Projects`, busca la carpeta `PWM` y marca el que quieras.
-
 ## 1. Crear el Proyecto
 Sigue los pasos 1 a 4 del [Blink](/PerifericosBasicos/HelloWorld/README.md#configuración-del-proyecto-en-ccs) con estos nombres:
 
@@ -225,6 +236,9 @@ Sigue los pasos 1 a 4 del [Blink](/PerifericosBasicos/HelloWorld/README.md#confi
   | Configuración | `empty_mspm0g3507.syscfg` | `PWM_LED.syscfg` (o `PWM_Servo.syscfg`) |
 
   No te olvides de cambiar el encapsulado a **`VQFN-32(RHB)`** y de bajar la optimización a **`0`**.
+
+  >[!Tip]
+  >¿Prefieres partir de los proyectos ya hechos? Impórtalos como se explica en [Usar un proyecto ya hecho](/PerifericosBasicos/README.md#usar-un-proyecto-ya-hecho). Los pasos siguientes te servirán para entender su configuración.
 
 ## 2. Configurar el PWM
 En SysConfig, en la columna izquierda, busca `MSPM0 Driver Library` > **`TIMER - PWM`** y haz clic en `ADD`. Es un módulo distinto del `TIMER` de los tutoriales anteriores.
@@ -343,7 +357,7 @@ Compila con `Ctrl + B`. En `Debug/syscfg/ti_msp_dl_config.h` aparecen las macros
 # Ejemplo 1: Brillo de un LED
 
 ## Código de `PWM_LED`
-Está en [`main.c`](/PerifericosBasicos/PWM/PWM_LED/main.c):
+Está en [`main.c`](/PerifericosBasicos/PWM/PWM_LED/main.c). Aquí se omiten las marcas `USER CODE`:
 
 ```C
 /**
@@ -418,7 +432,7 @@ static void PWM_SetDuty(GPTIMER_Regs *timer, DL_TIMER_CC_INDEX channel, uint32_t
 # Ejemplo 2: Control de Servomotores
 
 ## Código de `PWM_Servo`
-Está en [`main.c`](/PerifericosBasicos/PWM/PWM_Servo/main.c):
+Está en [`main.c`](/PerifericosBasicos/PWM/PWM_Servo/main.c). Aquí se omiten las marcas `USER CODE`:
 
 ```C
 /**

@@ -8,6 +8,7 @@
 - [Convertidor Analógico-Digital (ADC) en MSPM0](#convertidor-analógico-digital-adc-en-mspm0)
   - [Índice](#índice)
   - [Introducción](#introducción)
+  - [¿Qué es un ADC y para qué sirve?](#qué-es-un-adc-y-para-qué-sirve)
   - [Características Principales](#características-principales)
   - [Componentes Requeridos](#componentes-requeridos)
 - [Conceptos Básicos](#conceptos-básicos)
@@ -70,6 +71,25 @@ Respecto a STM32 cambian tres cosas:
 
 >[!Tip]
 >Este tutorial parte del [UART](/PerifericosBasicos/UART/README.md), que se usa para mostrar los datos. Para los ejemplos con interrupción y DMA conviene haber hecho también el [GPIO_Interrupt](/PerifericosBasicos/GPIO_Interrupt/README.md).
+
+## ¿Qué es un ADC y para qué sirve?
+Un pin digital solo distingue entre `0` y `1`. Pero muchas cosas tienen valores intermedios: la temperatura, la luz, la posición de un mando. Los sensores **analógicos** las convierten en una tensión, y el **ADC** (convertidor analógico-digital) mide esa tensión y la convierte en un **número** que tu programa puede usar.
+
+Sirve para leer potenciómetros, joysticks, sensores de luz o de temperatura analógicos y el nivel de una batería.
+
+**Pasos generales para leer una tensión**
+1. En SysConfig, añade un módulo `ADC12` y elige el pin de entrada ([paso 2](#2-configurar-el-adc)).
+2. Llama a `SYSCFG_DL_init()` al principio de `main()`.
+3. Pide una conversión y espera a que termine.
+4. Lee el resultado, de 0 a 4095, y conviértelo a milivoltios si lo necesitas.
+
+De los pasos 3 y 4 se encarga la función `ADC_Read()` del [primer ejemplo](#ejemplo-1-polling). Los otros tres ejemplos hacen lo mismo de forma más eficiente. **Si estás empezando, haz solo el primero** y vuelve a los demás cuando necesites leer muchas muestras o varios canales.
+
+>[!Important]
+>Los proyectos de este tutorial **todavía no están en el repositorio**. Aquí tienes el código completo y la configuración para crearlos tú, a partir del [paso 1](#1-crear-el-proyecto). Los comandos para grabar funcionan una vez creados y compilados en la carpeta `PerifericosBasicos/ADC/`.
+
+>[!Tip]
+>Si algún término no te suena, búscalo en el [glosario](/PerifericosBasicos/README.md#glosario).
 
 ## Características Principales
 - ✅ Configuración del módulo `ADC12` de SysConfig a 12 bits.
