@@ -299,6 +299,8 @@ Compila con `Ctrl + B`. En `Debug/syscfg/ti_msp_dl_config.h` aparecen las macros
 
   La terminal usa el propio **cable USB-C** de la placa: no hay que conectar nada más (ver el [UART](/PerifericosBasicos/UART/README.md#5-conexiones-físicas)).
 
+  Si tu módulo no lleva resistencias *pull-up*, añade dos de 4,7 kΩ: una entre `SCL` y `3V3` y otra entre `SDA` y `3V3` (ver [Resistencias Pull-Up](#resistencias-pull-up)).
+
   En el MPU6050, conecta además `AD0` a `GND` para usar la dirección `0x68`, o a 3,3 V para usar `0x69`.
 
   >[!Note]
