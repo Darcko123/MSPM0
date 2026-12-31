@@ -97,6 +97,8 @@ CCS no tiene un asistente tipo "STM32 Project" para MSPM0. Se parte de un ejempl
   >[!Note]
   >Usa el ejemplo de `CUSTOM_BOARD`, **no** el de `LP_MSPM0G3507`. El de la LaunchPad trae configurados sus pines `PBx`, que la WeAct no tiene.
 
+  CCS copia el ejemplo a tu *workspace*, la carpeta que eligió al arrancar por primera vez. Para saber dónde está tu proyecto, haz clic derecho sobre él > `Properties` > `Resource` y mira `Location`. Necesitarás esa ruta para [grabar la placa](#grabar).
+
 ## 2. Renombrar el Proyecto y sus Archivos
 El SDK llama a todo `empty_mspm0g3507`. Para que el proyecto sea reconocible:
 
@@ -283,7 +285,7 @@ while (1) {
 >Usa siempre `CPUCLK_FREQ` y no el número 32 000 000 escrito a mano. Si más adelante subes el reloj a 80 MHz, SysConfig actualiza la macro y todos los retardos siguen durando lo mismo. El mismo cálculo sirve para microsegundos: `(CPUCLK_FREQ / 1000000) * us` (32 ciclos por µs a 32 MHz).
 
 >[!Note]
->El retardo no es exacto al ciclo. El SYSOSC tiene una tolerancia de en torno al 1 % (consulta el datasheet para tu rango de temperatura), así que 1 s puede durar unos milisegundos más o menos. Para un LED da igual. Si necesitas tiempos precisos, usa un *timer*.
+>El retardo no es exacto al ciclo. El SYSOSC, tal como se usa aquí, puede desviarse hasta un 2,6 % (datasheet, *SYSOSC frequency accuracy*), así que 1 s puede durar unos 25 ms más o menos. Para un LED da igual. Si necesitas tiempos precisos, usa un *timer*.
 
 >[!Note]
 >`delay_cycles()` bloquea la CPU, igual que `HAL_Delay()`. En el tutorial `ButtonToggleLed` se construye un contador de milisegundos con SysTick (el equivalente a `HAL_GetTick()`).
@@ -383,9 +385,13 @@ int main(void)
 >Las tres funciones aceptan varios pines a la vez con `|`. Por ejemplo, `DL_GPIO_togglePins(GPIOA, DL_GPIO_PIN_0 | DL_GPIO_PIN_1)` invierte `PA0` y `PA1` en la misma instrucción.
 
 ## Secuencia completa de `main.c`
-[`HolaMundo/main.c`](/PerifericosBasicos/HelloWorld/HolaMundo/main.c) junta los tres métodos en el mismo `while (1)`. Cada bloque parpadea a un ritmo distinto, así que puedes saber a simple vista qué método se está ejecutando:
+[`HolaMundo/main.c`](/PerifericosBasicos/HelloWorld/HolaMundo/main.c) junta los tres métodos en el mismo `while (1)`. Cada bloque parpadea a un ritmo distinto, así que puedes saber a simple vista qué método se está ejecutando.
+
+Borra todo el contenido de tu `main.c` (el del ejemplo) y escribe esto en su lugar:
 
 ```C
+#include "ti_msp_dl_config.h"
+
 #define DELAY_MS(ms)  delay_cycles((CPUCLK_FREQ / 1000) * (ms))
 
 int main(void)
@@ -451,10 +457,10 @@ CCS 12.8 no reconoce el WCH-LinkE (una sonda CMSIS-DAP) como depurador para MSPM
 Alimenta la placa por su USB-C. No conectes también el 3,3 V del WCH-LinkE: tendrías dos fuentes de 3,3 V en paralelo.
 
 >[!Note]
->El WCH-LinkE sale de fábrica en modo RISC-V. Para pasarlo a modo ARM (DAP), mantén pulsado `ModeS` mientras lo conectas al USB. El modo queda guardado.
+>El WCH-LinkE sale de fábrica en modo RISC-V. Para pasarlo a modo ARM (DAP), mantén pulsado `ModeS` mientras lo conectas al USB. El modo queda guardado. En Linux puedes comprobarlo con `lsusb`: `1a86:8012` es el modo DAP (el correcto) y `1a86:8010`, el RISC-V.
 
 ## Preparar OpenOCD
-El TI OpenOCD no queda en el `PATH` al instalarlo. Añádelo (una vez, en `~/.bashrc` o `~/.zshrc`):
+Al instalarlo, el TI OpenOCD no queda en el `PATH`, la lista de carpetas donde el sistema busca los programas. Añade esta línea al final de `~/.bashrc` (o de `~/.zshrc`, si usas zsh) y **abre una terminal nueva** para que tenga efecto:
 
 ```bash
 export PATH="$HOME/ti/ti-openocd_1.5.2/openocd/bin:$PATH"
@@ -472,19 +478,23 @@ export PATH="$HOME/ti/ti-openocd_1.5.2/openocd/bin:$PATH"
 
 ## Grabar
   - Compila en CCS con `Ctrl + B`.
-  - En una terminal, desde la carpeta del proyecto:
+  - Abre una terminal y entra en la carpeta de tu proyecto con `cd` y la ruta de `Location` ([paso 1](#1-importar-el-proyecto-base)). Dentro debe estar la carpeta `Debug`.
+  - Ejecuta:
     ```bash
     openocd -f interface/cmsis-dap.cfg -c "cmsis-dap vid_pid 0x1a86 0x8012" \
             -c "adapter speed 1000" -f target/ti_mspm0.cfg \
             -c "program Debug/HolaMundo.out verify reset exit"
     ```
-  - Si todo va bien, al final aparece `** Verified OK **` y el LED empieza a parpadear.
+  - Si todo va bien, al final aparece `** Verified OK **` y el LED empieza a parpadear. Si falla solo la verificación (*verify*), repite el comando: a veces se agota el tiempo de espera aunque el programa se haya grabado bien.
 
-O con el script del repositorio, desde la raíz. Ejecuta el mismo comando, busca OpenOCD aunque no esté en el `PATH` y te avisa si falta compilar:
+Si usas el proyecto del repositorio en lugar de crear el tuyo, hay un script que hace lo mismo, encuentra OpenOCD aunque no esté en el `PATH` y te avisa si falta compilar. Desde la raíz del repositorio:
 
 ```bash
 ./scripts/flash.sh HelloWorld
 ```
+
+>[!Warning]
+>`flash.sh` graba **la copia del repositorio** (`HelloWorld/HolaMundo`), no el proyecto que hayas creado en tu *workspace*. Esto vale para todos los tutoriales.
 
 ## Depurar paso a paso
 Es opcional: sirve para detener el programa y ejecutarlo línea a línea. Usa **dos terminales** abiertas en la carpeta del proyecto. La primera se queda ocupada mientras depuras (se cierra con `Ctrl + C`):

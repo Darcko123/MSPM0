@@ -47,7 +47,7 @@ El objetivo del tutorial es aprender a configurar un pin como **entrada** con Sy
 >Este tutorial parte del [Blink (Hola Mundo)](/PerifericosBasicos/HelloWorld/README.md). Si no lo has hecho, empieza por ahí: aquí no se repiten la creación del proyecto, el IOMUX ni las funciones de salida (`setPins`, `clearPins`, `togglePins`).
 
 ## ¿Qué es una entrada digital y para qué sirve?
-Una **entrada digital** es un pin GPIO que el programa **lee** en lugar de controlar. Devuelve un `1` si en el pin hay 3,3 V y un `0` si hay 0 V. Sirve para botones, interruptores, finales de carrera y sensores que solo responden sí o no.
+Una **entrada digital** es un pin GPIO que el programa **lee** en lugar de controlar. Devuelve un `1` si en el pin hay 3,3 V y un `0` si hay 0 V. Sirve para botones, interruptores y sensores que solo responden sí o no.
 
 Una entrada necesita siempre algo que fije su valor. Si el pin queda "al aire" (con el botón suelto, por ejemplo), lee unos y ceros al azar. De eso se encarga una resistencia ***pull-down*** (lo lleva a 0) o ***pull-up*** (lo lleva a 1).
 
@@ -212,7 +212,7 @@ El botón (`PA18`) y el LED azul (`PA0`) ya están en la placa. Solo hay que con
                   LED           PA14 = 0 → LED apagado
   ```
 
-  - La pata larga del LED (ánodo) va a la resistencia y la corta (cátodo) a `GND`.
+  - La pata larga del LED (ánodo) va a la resistencia y la corta (cátodo) a `GND`. En la placa, `PA14` es el pin rotulado **`A14`** y `GND`, cualquiera de los **`G`**.
   - Con un LED rojo (≈ 2 V) circulan unos (3,3 V − 2 V) / 330 Ω ≈ 4 mA, una corriente segura para el pin.
 
   >[!Note]
@@ -250,10 +250,10 @@ Así funciona:
 >El nombre **`SysTick_Handler`** tiene que ser exacto. La tabla de vectores del archivo de arranque (`startup_mspm0g350x_ticlang.c`) lo declara como *weak*: si lo escribes mal (`Systick_Handler`, `SysTickHandler`…), el código compila sin errores pero la interrupción salta a `Default_Handler()`, que es un `while (1)` vacío. El programa se queda colgado en el primer milisegundo.
 
 >[!Important]
->`g_msTicks` debe ser **`volatile`**. La modifica la interrupción, no el código de `main()`, así que el compilador no lo ve. Sin `volatile`, al activar la optimización puede leerla una sola vez, guardarla en un registro y no volver a mirarla nunca: un bucle `while (millis() - inicio < 50)` no terminaría jamás.
+>`g_msTicks` debe ser **`volatile`**. La modifica la interrupción, no el código de `main()`, así que el compilador no lo ve. Sin `volatile`, al activar la optimización puede leerla una sola vez, guardarla en un registro de la CPU y no volver a mirarla nunca: un bucle `while (millis() - inicio < 50)` no terminaría jamás.
 
 >[!Note]
->No hace falta desactivar las interrupciones para leer `g_msTicks`: en el Cortex-M0+ una lectura de 32 bits es una sola instrucción (`LDR`), así que la interrupción no puede ocurrir a medias. Con una variable de 64 bits sí haría falta.
+>No hace falta desactivar las interrupciones para leer `g_msTicks`: en el Cortex-M0+ una lectura de 32 bits es una sola instrucción, así que la interrupción no puede ocurrir a medias. Con una variable de 64 bits sí haría falta.
 
 ## Desbordamiento a los 49,7 días
 `g_msTicks` es un `uint32_t`, así que vuelve a 0 después de 2³² ms:
@@ -419,7 +419,7 @@ while (1) {
 >Si los LEDs cambian solos o una pulsación cuenta doble, sube `DEBOUNCE_MS` (algunos botones rebotan durante 20-30 ms). Si notas el botón lento, bájalo. `LONG_PRESS_MS` también se puede ajustar a tu gusto.
 
 ## Código completo de `main.c`
-Está en [`main.c`](/PerifericosBasicos/ButtonToggleLed/ButtonToggleLed/main.c) y junta `millis()` con la implementación 4. Aquí se omiten la cabecera y las marcas `USER CODE`. Las otras tres se pueden probar sustituyendo el contenido del `while (1)`.
+Está en [`main.c`](/PerifericosBasicos/ButtonToggleLed/ButtonToggleLed/main.c) y junta `millis()` con la implementación 4. Aquí se omiten la cabecera y las marcas `USER CODE`. Para probar una de las otras tres, sustituye el contenido del `while (1)` y declara sus variables (como `lastToggle`) justo antes de él.
 
 ```C
 #include "ti_msp_dl_config.h"
@@ -504,7 +504,7 @@ gdb-multiarch Debug/ButtonToggleLed.out -ex "target extended-remote :3333" -ex "
 >Para comprobar que el SysTick funciona, pon un *breakpoint* en `SysTick_Handler` o detén el programa y escribe `print g_msTicks` en GDB: debe valer aproximadamente los milisegundos que lleva el programa corriendo (sin contar el tiempo detenido).
 
 >[!Caution]
->**No mantengas pulsado el botón al grabar, al pulsar `NRST` ni al conectar la placa.** `PA18` es también el pin de invocación del BSL: si está en alto al salir del *reset*, arranca el *bootloader* en lugar de tu programa. Esa es justo la vía de rescate del Blink, pero aquí puede pasar sin querer. Si ocurre, suelta el botón y pulsa `NRST`.
+>**No mantengas pulsado el botón al grabar, al pulsar `NRST` ni al conectar la placa.** `PA18` es también el pin de invocación del BSL: si está en alto cuando el chip se reinicia (*reset*), arranca el *bootloader* en lugar de tu programa. Esa es justo la vía de rescate del Blink, pero aquí puede pasar sin querer. Si ocurre, suelta el botón y pulsa `NRST`.
 
 # ¿Por qué funciona así?
 
@@ -552,7 +552,7 @@ ButtonToggleLed/
 ```
 
 # Próximas Implementaciones
-- [GPIO_Interrupt](/PerifericosBasicos/GPIO_Interrupt/): detectar la pulsación de `PA18` con una interrupción por flanco de subida (`GROUP1_IRQHandler`) en lugar de leer el botón en el `while (1)`.
+- [GPIO_Interrupt](/PerifericosBasicos/GPIO_Interrupt/): detectar el botón de `PA18` con una interrupción (`GROUP1_IRQHandler`) en lugar de leer el botón en el `while (1)`.
 - Hacer el anti-rebote sin bloquear (sin `DELAY_MS()`), usando solo `millis()`.
 
 # Referencias

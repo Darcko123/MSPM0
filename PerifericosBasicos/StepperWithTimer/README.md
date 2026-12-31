@@ -87,7 +87,7 @@ Este tutorial no introduce un periférico nuevo: combina **GPIO** (para activar 
 - Cable USB-C para alimentar la placa.
 
 # Funcionamiento del Motor 28BYJ-48
-Un motor a pasos no gira de forma continua: avanza un ángulo fijo cada vez que cambia la combinación de bobinas activas. El 28BYJ-48 tiene **cuatro bobinas** (A, B, C y D), y el eje de salida va detrás de una reductora de aproximadamente **64:1**, que multiplica el torque y la resolución.
+Un motor a pasos no gira de forma continua: avanza un ángulo fijo cada vez que cambia la combinación de bobinas activas. El 28BYJ-48 tiene **cuatro bobinas** (A, B, C y D), y el eje de salida va detrás de una **reductora**, un juego de engranajes. El motor da unas **64** vueltas por cada una del eje, que a cambio gira con más **torque** (fuerza de giro) y en pasos más finos.
 
 El micro no puede alimentar las bobinas directamente, porque cada una consume mucho más de lo que entrega un GPIO. El **ULN2003** hace de interruptor: un `1` en `INx` conecta la bobina correspondiente a GND y circula corriente por ella.
 
@@ -293,6 +293,9 @@ Compila con `Ctrl + B`. En `Debug/syscfg/ti_msp_dl_config.h` aparecen las macros
 # Implementación del Control
 Esta sección explica las partes principales. El código completo está en [`main.c`](/PerifericosBasicos/StepperWithTimer/StepperWithTimer/main.c).
 
+>[!Important]
+>Si creaste el proyecto desde cero, **copia todo el contenido de [`main.c`](/PerifericosBasicos/StepperWithTimer/StepperWithTimer/main.c) en el tuyo** (borra antes el del ejemplo) y vuelve a compilar. Los fragmentos de esta sección están recortados para explicarlos y no compilan por separado.
+
 ```C
 #define STEPS_PER_REV 4096      // Medios pasos (half-step) por vuelta
 #define CLOCKWISE 0
@@ -390,7 +393,7 @@ void stepper_step_angle (float angle, int direction, int rpm)
 ```
 
 - **`phase` es `static`.** Recuerda en qué fila de la tabla se quedó el motor. Si un ángulo no completa una secuencia de 8, la siguiente llamada continúa desde ahí.
-- **`+7` en lugar de `-1`.** Con módulo 8 son equivalentes, pero así `phase` nunca es negativo: en C, `-1 % 8` da `-1`.
+- **`+7` en lugar de `-1`.** La tabla tiene 8 posiciones y `% 8` hace que después de la 7 venga la 0, como en un reloj. Avanzar 7 posiciones deja en el mismo sitio que retroceder 1 (desde la 3: 3 + 7 = 10, y 10 % 8 = 2), pero así `phase` nunca es negativo: en C, `-1 % 8` da `-1`.
 - **El ángulo debe ser positivo.** Con un ángulo negativo el motor no se mueve: para invertir el giro se usa `direction`.
 
 Ejemplos de uso:

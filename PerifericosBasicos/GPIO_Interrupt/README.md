@@ -62,7 +62,7 @@ Sirve para reaccionar rápido a algo que no sabes cuándo va a ocurrir (un botó
 1. En SysConfig, marca `Enable Interrupts` en el pin y elige el **flanco** que la dispara: subida (0 → 1) o bajada (1 → 0) ([paso 3](#3-configurar-los-botones-con-interrupción)).
 2. En `main()`, después de `SYSCFG_DL_init()`, da permiso a la CPU para atenderla con `NVIC_EnableIRQ()`.
 3. Escribe la ISR con su nombre exacto (`GROUP1_IRQHandler` para los GPIO).
-4. Dentro de la ISR, averigua qué pin fue, borra su bandera y haz **lo mínimo**: una ISR tiene que ser corta.
+4. Dentro de la ISR, averigua qué pin fue (con `&` y `switch`, explicados en la [guía](/PerifericosBasicos/README.md#c-que-quizá-no-hayas-visto)), borra su bandera y haz **lo mínimo**: una ISR tiene que ser corta.
 
 >[!Tip]
 >Si algún término no te suena, búscalo en el [glosario](/PerifericosBasicos/README.md#glosario).
@@ -135,7 +135,7 @@ Por eso dentro de `GROUP1_IRQHandler()` hay que averiguar el origen en dos pasos
 | Aspecto | Polling ([ButtonToggleLed](/PerifericosBasicos/ButtonToggleLed/README.md)) | Interrupción (este tutorial) |
 |---|---|---|
 | Uso de CPU | Lee el pin cada 10 ms | Solo actúa cuando hay un flanco |
-| Latencia | Hasta 10 ms (o lo que tarde el `while (1)`) | Unos pocos ciclos de reloj |
+| Latencia (lo que tarda en reaccionar) | Hasta 10 ms (o lo que tarde el `while (1)`) | Unos pocos ciclos de reloj |
 | Pulsos breves | Pueden perderse entre dos lecturas | El hardware los guarda en `RIS` |
 | Bajo consumo | La CPU no puede dormir | La CPU duerme con `__WFI()` |
 | Complejidad | Baja | Hay que cuidar las variables compartidas y la duración de la ISR |
@@ -187,7 +187,7 @@ Añade un módulo `GPIO` llamado **`BUTTONS`** con dos pines (pulsa `ADD` dentro
   ![Pin ButtonInterrupt del grupo BUTTONS: entrada en PA18, con la interrupción habilitada y Trigger on Falling Edge](images/ButtonsInterruptConfiguration.png)
 
   >[!Note]
-  >Los dos botones son **activos en alto**: al pulsarlos, el pin pasa de `0` a `1` (flanco de **subida**) y al soltarlos, de `1` a `0` (flanco de **bajada**). Si quieres que `PA18` también reaccione al pulsar, pon su `Trigger Polarity` en `Trigger on Rising Edge`. El código no cambia.
+  >Los dos botones son **activos en alto**: al pulsarlos, el pin pasa de `0` a `1` (flanco de **subida**) y al soltarlos, de `1` a `0` (flanco de **bajada**). Si quieres que `PA18` también reaccione al pulsar, pon su `Trigger Polarity` en `Trigger on Rising Edge`. El código de `main.c` no cambia. En la [implementación 3](#3-procesamiento-diferido-con-banderas), además, tendrías que comprobar `KEY_IS_PRESSED()` en lugar de `!KEY_IS_PRESSED()`.
 
   >[!Warning]
   >Los nombres de los pines tienen que ser únicos en todo el proyecto, no solo dentro del grupo. Por eso el botón externo se llama `AUX` y no `EXT`: SysConfig da el error `Duplicate name: 'EXT'` porque ya existe `LEDS_EXT`.
@@ -472,7 +472,7 @@ Ventajas frente a la versión 2:
 >Si una pulsación cuenta doble o no cuenta, sube `DEBOUNCE_MS`. Cada botón rebota de forma distinta: si hace falta, usa un tiempo para `PA18` y otro para `PA23`.
 
 ## Código completo de `main.c`
-Está en [`main.c`](/PerifericosBasicos/GPIO_Interrupt/GPIO_Interrupt/main.c). Es la implementación 2: la misma lógica que el `HAL_GPIO_EXTI_Callback()` con anti-rebote del tutorial de EXTI en STM32. Para probar la 1 o la 3, sustituye el cuerpo de `GPIO_EXTI_Callback()` (y, en la 3, también el `while (1)` y las variables). `GROUP1_IRQHandler()` no cambia.
+Está en [`main.c`](/PerifericosBasicos/GPIO_Interrupt/GPIO_Interrupt/main.c). Es la implementación 2: la misma lógica que el `HAL_GPIO_EXTI_Callback()` con anti-rebote del tutorial de EXTI en STM32. Para probar la 1 o la 3, sustituye el cuerpo de `GPIO_EXTI_Callback()` (y, en la 3, también el `while (1)`, y añade sus variables y los `#define` de `KEY_IS_PRESSED()` y `BTN_IS_PRESSED()`). `GROUP1_IRQHandler()` no cambia.
 
 ```C
 /**
@@ -630,7 +630,7 @@ gdb-multiarch Debug/GPIO_Interrupt.out -ex "target extended-remote :3333" -ex "m
 
 - **El flanco lo detecta el hardware.** La polaridad se guarda en `POLARITY31_16` (2 bits por pin: desactivado, subida, bajada o ambos). Al detectar el flanco, el GPIO pone a 1 el bit del pin en `RIS` aunque la CPU esté dormida o haciendo otra cosa. La bandera se queda ahí hasta que la limpias, así que una pulsación no se pierde aunque la ISR tarde en atenderla.
 - **Dos niveles de habilitación.** `IMASK` (lo hace SysConfig con `DL_GPIO_enableInterrupt()`) decide qué pines pueden pedir interrupción, y el NVIC (lo haces tú con `NVIC_EnableIRQ()`) decide si la CPU la atiende. Hacen falta los dos.
-- **Un vector para todos.** Los puertos GPIO, los comparadores y el TRNG comparten `INT_GROUP1`. Agruparlos ahorra entradas en la tabla de vectores del Cortex-M0+, a cambio de que la ISR tenga que averiguar el origen.
+- **Un vector para todos.** Los puertos GPIO, los comparadores (COMP) y el generador de números aleatorios (TRNG) comparten `INT_GROUP1`. Agruparlos ahorra entradas en la tabla de vectores del Cortex-M0+, a cambio de que la ISR tenga que averiguar el origen.
 - **Varios flancos, una sola ISR.** Si los dos botones se pulsan a la vez, `getEnabledInterruptStatus()` devuelve los dos bits y se atienden en la misma entrada a la ISR: el *callback* se llama una vez por cada pin.
 - **Prioridades.** El Cortex-M0+ tiene 4 niveles (`0` es la más alta). `SysTick_Config()` pone el SysTick en `3`; el grupo 1 queda en `0` mientras `Interrupt Priority` sea `Default`. Por eso la ISR de GPIO no puede ser interrumpida por el SysTick: si durara más de 1 ms, `millis()` perdería cuentas. Otra razón para mantenerla corta.
 - **`__WFI()` y el SysTick.** En el modo `SLEEP0` (el que configura SysConfig por defecto) el reloj sigue funcionando, así que el SysTick cuenta y despierta la CPU cada 1 ms. Para dormir más profundo habría que prescindir del SysTick (ver Próximas Implementaciones).
@@ -660,7 +660,7 @@ gdb-multiarch Debug/GPIO_Interrupt.out -ex "target extended-remote :3333" -ex "m
 - Si **solo responde `PA18`**: revisa la conexión del botón externo (de `PA23` a `3V3`) y que tenga `Pull-Down Resistor` y `Trigger on Rising Edge`.
 - Si **un LED cambia sin pulsar su botón**: no se está limpiando la bandera con `DL_GPIO_clearInterruptStatus()`.
 - Si a veces un LED **cambia también con el movimiento contrario** (el azul al pulsar o el externo al soltar): son los rebotes, la limitación de la [implementación 2](#2-anti-rebote-con-millis-dentro-de-la-isr). Se corrige con la [implementación 3](#3-procesamiento-diferido-con-banderas).
-- Si una pulsación **cambia el LED dos veces o ninguna**: los rebotes se están colando. Sube `DEBOUNCE_MS`.
+- Si una pulsación **cambia el LED dos veces o ninguna**, aunque sea un toque rápido: los rebotes duran más que `DEBOUNCE_MS`. Súbelo. Si solo ocurre al mantener pulsado el botón, es el caso del punto anterior.
 - Si nada funciona y tenías pulsado el botón de `PA18` al encender o al pulsar `NRST`: arrancó el *bootloader*. Suelta el botón y pulsa `NRST`.
 
 # Estructura del Directorio

@@ -153,7 +153,7 @@ Este tutorial usa **`TIMG7`** en `PA26` y `PA27`, dos pines que no emplea ningú
 >- `PA18` es el botón de la placa y el pin de arranque del *bootloader*: no lo uses como salida.
 
 ## Modo ascendente o descendente
-SysConfig ofrece dos modos alineados al borde. La señal sale igual, pero `CC` significa lo contrario:
+SysConfig ofrece dos modos *edge-aligned* (alineados al borde: todos los pulsos empiezan justo al inicio del periodo). La señal sale igual, pero `CC` significa lo contrario:
 
 | `PWM Mode` | La señal sube en | Baja en | Ciclo de trabajo | Si aumentas `CC` |
 |---|---|---|---|---|
@@ -166,7 +166,7 @@ SysConfig ofrece dos modos alineados al borde. La señal sale igual, pero `CC` s
 ## Actualizar el ciclo de trabajo sin pulsos defectuosos
 Por defecto, un valor nuevo de `CC` se aplica **en cuanto se escribe**. Si el servo recibe un pulso de 2500 µs, el contador va por 1000 y escribes `CC = 500`, el contador ya pasó por 500: no baja la señal en todo ese periodo y sale un pulso de 20 ms.
 
-La solución es la opción **`Channel Update Mode`** en la variante que empieza por `Capture Compare value has effect one TIMCLK cycle after timer counter reaches 0`. El valor nuevo espera en la copia intermedia y se aplica al empezar el siguiente periodo. En STM32 lo hace la HAL, que activa la precarga del `CCR` en `HAL_TIM_PWM_ConfigChannel()`.
+La solución es la opción **`Channel Update Mode`** en la variante que empieza por `Capture Compare value has effect one TIMCLK cycle after timer counter reaches 0` (`TIMCLK` es el reloj con el que cuenta el timer, aquí 1 MHz). El valor nuevo espera en la copia intermedia y se aplica al empezar el siguiente periodo. En STM32 lo hace la HAL, que activa la precarga del `CCR` en `HAL_TIM_PWM_ConfigChannel()`.
 
 >[!Note]
 >Con esta opción, el **primer pulso** después de arrancar el timer puede no tener el ancho pedido, porque la copia aún no se ha transferido. En un LED o un servo no se nota. Tenlo en cuenta si controlas algo más delicado.
@@ -207,7 +207,7 @@ $$CC = \frac{D \times n}{100} \qquad\Rightarrow\qquad D = 25\ \%:\quad CC = \fra
 
 Los extremos merecen atención:
 - **100 %**: `CC` = 1000. El contador solo llega a 999, así que la señal nunca baja.
-- **0 %**: con `CC` = 0, "subir" y "bajar" coinciden en la misma cuenta. El manual no indica cuál gana, y en los foros de TI hay casos en que la salida queda en el nivel contrario. Para evitarlo, el código **fuerza la salida a bajo** con `DL_Timer_overrideCCPOut()`.
+- **0 %**: con `CC` = 0, "subir" y "bajar" coinciden en la misma cuenta. El manual no indica cuál gana, y en los foros de TI hay casos en que la salida queda en el nivel contrario. Para evitarlo, el código **fuerza la salida a bajo** con `DL_Timer_overrideCCPOut()`. `CCP` es el nombre que da TI al pin de salida de un canal, y las funciones `DL_Timer_…` sirven para cualquier tipo de timer.
 
 ## d) Ángulo del servomotor
 Con 1 µs por cuenta, `CC` es directamente el ancho del pulso en microsegundos. El ángulo se convierte con una recta entre los dos extremos:
@@ -254,7 +254,7 @@ En SysConfig, en la columna izquierda, busca `MSPM0 Driver Library` > **`TIMER -
   | `PWM Mode` | `Edge-aligned Up Counting` | `Edge-aligned Up Counting` | `CC` funciona como en STM32 |
   | `PWM Channel(s)` | Solo el canal 0 | Canales 0 y 1 | Un canal por salida |
 
-  Después, en **cada canal** activo:
+  Al marcar un canal aparece más abajo su propio apartado (`PWM Channel 0`, `PWM Channel 1`). En **cada canal** activo:
 
   | Campo | `PWM_LED` | `PWM_Servo` | Por qué |
   |---|---|---|---|
@@ -352,7 +352,7 @@ Compila con `Ctrl + B`. En `Debug/syscfg/ti_msp_dl_config.h` aparecen las macros
   >- Une los **GND** de la fuente y de la placa. Sin un GND común, el servo no reconoce la señal.
   >- `PA26` y `PA27` no son tolerantes a 5 V: conecta a ellos solo el cable de señal.
 
-  La mayoría de los servos de 5 V aceptan una señal de 3,3 V. Si el tuyo no responde, añade un adaptador de niveles.
+  La mayoría de los servos de 5 V aceptan una señal de 3,3 V. Si el tuyo no responde, intercala un adaptador de niveles (un módulo que pasa la señal de 3,3 V a 5 V) en el cable de señal.
 
 # Ejemplo 1: Brillo de un LED
 
@@ -505,7 +505,7 @@ Los extremos de 500 y 2500 µs son los de la versión STM32, pero **no todos los
 3. Si zumba, vibra o se calienta en un extremo, está forzando el tope. Retrocede un paso.
 
 >[!Note]
->El oscilador interno del MSPM0 puede desviarse hasta un 2 % aproximadamente, y el pulso se desvía en la misma proporción. En un pulso de 2500 µs son unos 50 µs, es decir, unos 4 o 5°. La calibración con tu placa y tu servo compensa también este error.
+>El oscilador interno del MSPM0 puede desviarse hasta un 2,6 %, y el pulso se desvía en la misma proporción. En un pulso de 2500 µs son unos 65 µs, es decir, unos 6°. La calibración con tu placa y tu servo compensa también este error.
 
 # Cargar el Programa en la Placa
 Compila el proyecto en CCS (`Ctrl + B`) y usa el script del repositorio, desde la raíz:
@@ -525,7 +525,7 @@ openocd -f interface/cmsis-dap.cfg -c "cmsis-dap vid_pid 0x1a86 0x8012" \
 Para el otro ejemplo, cambia el nombre por `PWM_Servo`.
 
 >[!Note]
->Los servos se mueven **en cuanto termina la grabación** o se reinicia la placa. Deja libre su recorrido antes de grabar.
+>Los servos se mueven **en cuanto termina la grabación** o se reinicia la placa. Antes de grabar `PWM_Servo` por primera vez, deja libre su recorrido y pon los [límites prudentes](#calibrar-el-servo) (`1000U` y `2000U`): con los del ejemplo (500 y 2500 µs), algunos servos chocan con su tope.
 
 >[!Tip]
 >Con el programa detenido en GDB, `print TIMG7->COUNTERREGS.LOAD` debe dar `999` en `PWM_LED` y `19999` en `PWM_Servo`. `print TIMG7->COUNTERREGS.CC_01[0]` muestra el valor de comparación del canal 0.

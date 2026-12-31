@@ -366,7 +366,7 @@ En `SysConfig` → `TIMER` pulsa `ADD` dos veces. En cada instancia:
 2. Deja `Timer Profiles` en `Custom` (cambia solo al tocar cualquier campo).
 3. Rellena `Basic Configuration` con los valores de la [configuración final](#g-configuración-final).
 4. En `Interrupts Configuration` → `Enable Interrupts`, marca **`Zero event`**.
-5. En `PinMux`, elige el periférico de la tabla (`TIMG0`, `TIMG6`). Si lo dejas en `Any`, SysConfig elige uno y la ISR sigue funcionando gracias a las macros, pero es más fácil depurar sabiendo cuál es.
+5. En `PinMux`, elige `TIMG0` para `TIMER_BLUE` y `TIMG6` para `TIMER_EXT`. Si lo dejas en `Any`, SysConfig elige uno y la ISR sigue funcionando gracias a las macros, pero es más fácil depurar sabiendo cuál es.
 
   | Campo | Valor | Por qué |
   |---|---|---|
@@ -506,7 +506,7 @@ La ISR hace lo mismo que `HAL_TIM_IRQHandler()` en STM32: averigua qué evento o
 >Define la función con la macro (`TIMER_BLUE_INST_IRQHandler`) o con el nombre exacto (`TIMG0_IRQHandler`). Si lo escribes mal, compila sin errores y el primer `ZERO` cuelga el programa en `Default_Handler()`, igual que con `GROUP1_IRQHandler`. Usar la macro tiene otra ventaja: si cambias el periférico en SysConfig, el código sigue funcionando.
 
 ## Callback común
-En STM32 todos los timers terminan en el mismo `HAL_TIM_PeriodElapsedCallback(htim)`, y dentro se compara `htim->Instance` para saber cuál fue. DriverLib no tiene esa capa, pero se puede imitar: cada ISR pasa su instancia (`TIMER_BLUE_INST` es un puntero `GPTIMER_Regs *` a `TIMG0`) a una función común.
+En STM32 todos los timers terminan en el mismo `HAL_TIM_PeriodElapsedCallback(htim)`, y dentro se compara `htim->Instance` para saber cuál fue. DriverLib no tiene esa capa, pero se puede imitar: cada ISR llama a una función común y le dice qué timer fue. Para eso le pasa `TIMER_BLUE_INST`, que es un [puntero](/PerifericosBasicos/README.md#c-que-quizá-no-hayas-visto) a los registros de `TIMG0`.
 
 ```C
 static void Timer_PeriodElapsedCallback(GPTIMER_Regs *timer)
@@ -682,7 +682,7 @@ gdb-multiarch Debug/TimerInterrupt.out -ex "target extended-remote :3333" -ex "m
 
 - Al grabar, los dos LEDs arrancan **apagados** y empiezan a parpadear a la vez.
 - El LED azul (`PA0`) cambia cada **200 ms** (2,5 parpadeos por segundo) y el externo (`PA14`) cada **500 ms** (1 por segundo).
-- Cada 1 s (el mínimo común múltiplo de 200 y 500 ms) los dos LEDs vuelven a estar sincronizados.
+- Cada 1 s (el mínimo común múltiplo de 200 y 500 ms) los dos LEDs cambian **en el mismo instante**, aunque uno se encienda y el otro se apague. El patrón completo se repite cada 2 s.
 - Si **un LED no parpadea** y el otro sí: falta su `NVIC_EnableIRQ()` o su `DL_TimerG_startCounter()`, o no marcaste `Zero event` en su timer.
 - Si **ninguno parpadea** pero el programa no está colgado: revisa que `Timer Mode` sea `Periodic` y no `One-shot` (el LED cambiaría una sola vez).
 - Si **el programa se cuelga en el primer cambio**: el nombre de la ISR está mal escrito. Detén el programa con GDB: si está en `Default_Handler`, revisa los nombres.
