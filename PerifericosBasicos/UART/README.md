@@ -9,6 +9,7 @@
 - [Comunicación UART en MSPM0](#comunicación-uart-en-mspm0)
   - [Índice](#índice)
   - [Introducción](#introducción)
+  - [¿Qué es el UART y para qué sirve?](#qué-es-el-uart-y-para-qué-sirve)
   - [Características Principales](#características-principales)
   - [Componentes Requeridos](#componentes-requeridos)
 - [UART en MSPM0](#uart-en-mspm0)
@@ -47,10 +48,29 @@ Es la versión MSPM0 de la sección de modo bloqueante del [tutorial de UART en 
 - **Transmisión** (`UART_SendData_Polling`): texto fijo, números, casteo y colores ANSI.
 - **Recepción** (`UART_Receive`): eco de bloques de 5 bytes, invirtiendo el LED azul en cada bloque.
 
+>[!Note]
+>El proyecto `UART_SendData_Polling` está en el repositorio. `UART_Receive` todavía no: su código completo está en este tutorial, y puedes crearlo siguiendo los mismos pasos.
+
 La diferencia principal es que DriverLib trabaja **byte a byte**: no existe un `HAL_UART_Transmit(&huart, buffer, tamaño, timeout)`. Para que el código de aplicación se lea igual que en STM32, se escriben dos funciones auxiliares, `UART_Transmit()` y `UART_Receive()`, que recorren el buffer.
 
 >[!Tip]
 >Este tutorial parte del [Blink](/PerifericosBasicos/HelloWorld/README.md). Si no lo has hecho, empieza por ahí: aquí no se repiten la creación del proyecto, el IOMUX ni `delay_cycles()`.
+
+## ¿Qué es el UART y para qué sirve?
+El **UART** es el periférico que envía y recibe datos **bit a bit** por dos cables: uno para hablar (**TX**, *transmit*) y otro para escuchar (**RX**, *receive*). Es la forma más sencilla de que la placa "hable" con otro aparato.
+
+Sirve sobre todo para mostrar mensajes en el PC y así saber qué está haciendo tu programa. También lo usan los módulos GPS y Bluetooth, y es una forma de conectar dos placas entre sí.
+
+Como los PC actuales no tienen un puerto de este tipo, entre la placa y el PC se pone un **convertidor USB a TTL**. En el PC se abre un programa de **terminal serial**, una ventana que muestra lo que llega y envía lo que escribes.
+
+**Pasos generales para usar el UART**
+1. En SysConfig, añade un módulo `UART` y elige la velocidad (**baud rate**, en bits por segundo) y los pines ([paso 2](#2-configurar-el-uart)).
+2. Conecta TX con RX, RX con TX y GND con GND ([paso 5](#5-conexiones-físicas)).
+3. Abre la terminal en el PC a **la misma velocidad** ([paso 6](#6-terminal-serial)).
+4. En el código, llama a `SYSCFG_DL_init()` y envía los bytes con las funciones de este tutorial.
+
+>[!Tip]
+>Si algún término no te suena, búscalo en el [glosario](/PerifericosBasicos/README.md#glosario).
 
 ## Características Principales
 - ✅ Configuración del módulo `UART` de SysConfig a 115200 baudios, 8N1.
@@ -127,6 +147,11 @@ Sigue los pasos 1 a 4 del [Blink](/PerifericosBasicos/HelloWorld/README.md#confi
 
   No te olvides de cambiar el encapsulado a **`VQFN-32(RHB)`** y de bajar la optimización a **`0`**.
 
+  En `UART_SendData_Polling`, copia también [`ANSII_Codes.h`](/PerifericosBasicos/UART/UART_SendData_Polling/ANSII_Codes.h) a la carpeta del proyecto, junto a `main.c`: contiene los códigos de color para la terminal.
+
+  >[!Tip]
+  >¿Prefieres partir del proyecto ya hecho (`UART_SendData_Polling`)? Impórtalo como se explica en [Usar un proyecto ya hecho](/PerifericosBasicos/README.md#usar-un-proyecto-ya-hecho). Los pasos siguientes te servirán para entender su configuración.
+
 ## 2. Configurar el UART
   - En SysConfig, en la columna izquierda, busca `MSPM0 Driver Library` > `UART` y haz clic en `ADD`.
   - En `Name` escribe **`UART_0`**. Igual que con el GPIO, SysConfig forma las macros con este nombre: `UART_0_INST`, `GPIO_UART_0_TX_PIN`…
@@ -169,7 +194,7 @@ Sigue los pasos 1 a 4 del [Blink](/PerifericosBasicos/HelloWorld/README.md#confi
   >Igual que con el GPIO, usa siempre las macros (`UART_0_INST`) y no `UART0` directamente. Si mañana cambias de UART o de pines en SysConfig, el código sigue igual.
 
 ## 3. Configurar el LED
-Añade el LED azul igual que en el [paso 5 del Blink](/PerifericosBasicos/HelloWorld/README.md#5-configurar-el-pin-del-led): un módulo `GPIO` llamado **`GPIO`** con un pin llamado **`BLUE`** en `PA0`, como salida. SysConfig genera las macros `GPIO_PORT` y `GPIO_BLUE_PIN`. En el ejemplo de transmisión el LED se enciende con cada mensaje y en el de recepción cambia de estado con cada bloque recibido.
+Añade el LED azul igual que en el [paso 5 del Blink](/PerifericosBasicos/HelloWorld/README.md#5-configurar-el-pin-del-led): un módulo `GPIO` llamado **`GPIO_LEDS`** con un pin llamado **`BLUE`** en `PA0`, como salida. SysConfig genera las macros `GPIO_LEDS_PORT` y `GPIO_LEDS_BLUE_PIN`. En el ejemplo de transmisión el LED se enciende con cada mensaje y en el de recepción cambia de estado con cada bloque recibido.
 
   | Campo | Valor | Por qué |
   |---|---|---|
@@ -442,7 +467,7 @@ int main(void)
 }
 ```
 
-Las funciones de cada ejemplo, junto con `UART_Transmit()`, se implementan después de `main()` y se describen a continuación.
+Las funciones de cada ejemplo, junto con `UART_Transmit()`, se implementan después de `main()` y se describen a continuación. El archivo completo es [`main.c`](/PerifericosBasicos/UART/UART_SendData_Polling/main.c).
 
 >[!Note]
 >Si el primer carácter llega mal y los demás bien, añade un `DELAY_MS(5);` justo después de `SYSCFG_DL_init()`, como hacen los ejemplos del SDK: al arrancar, `PA10` pasa de entrada a salida del UART y la línea puede dar un pequeño salto que el receptor interpreta como un bit de *start*. Esperando unos milisegundos con la línea en reposo (en alto), el primer carácter llega limpio.
@@ -457,10 +482,10 @@ Envío de una cadena fija:
  */
 void Example_BasicText(void)
 {
-    DL_GPIO_clearPins(GPIO_PORT, GPIO_BLUE_PIN);
+    DL_GPIO_clearPins(GPIO_LEDS_PORT, GPIO_LEDS_BLUE_PIN);
     UART_Transmit(UART_0_INST, msg_basic, strlen((char*)msg_basic));
     DELAY_MS(500);
-    DL_GPIO_setPins(GPIO_PORT, GPIO_BLUE_PIN);
+    DL_GPIO_setPins(GPIO_LEDS_PORT, GPIO_LEDS_BLUE_PIN);
 }
 ```
 
@@ -478,11 +503,11 @@ Para enviar números se usa `snprintf()` para convertirlos a cadena en `buffer`.
  */
 void Example_SendNumber_U8(uint8_t number)
 {
-    DL_GPIO_clearPins(GPIO_PORT, GPIO_BLUE_PIN);
+    DL_GPIO_clearPins(GPIO_LEDS_PORT, GPIO_LEDS_BLUE_PIN);
     snprintf(buffer, sizeof(buffer), "Numero uint8_t: %u\r\n", number);
     UART_Transmit(UART_0_INST, (uint8_t*)buffer, strlen(buffer));
     DELAY_MS(500);
-    DL_GPIO_setPins(GPIO_PORT, GPIO_BLUE_PIN);
+    DL_GPIO_setPins(GPIO_LEDS_PORT, GPIO_LEDS_BLUE_PIN);
 }
 ```
 
@@ -521,11 +546,11 @@ Y en la terminal se vería `Hello   World`, con la palabra `World` alineada a la
  */
 void Example_SendNumber_Int(int number)
 {
-    DL_GPIO_clearPins(GPIO_PORT, GPIO_BLUE_PIN);
+    DL_GPIO_clearPins(GPIO_LEDS_PORT, GPIO_LEDS_BLUE_PIN);
     snprintf(buffer, sizeof(buffer), "Numero int: %d\r\n", number);
     UART_Transmit(UART_0_INST, (uint8_t*)buffer, strlen(buffer));
     DELAY_MS(500);
-    DL_GPIO_setPins(GPIO_PORT, GPIO_BLUE_PIN);
+    DL_GPIO_setPins(GPIO_LEDS_PORT, GPIO_LEDS_BLUE_PIN);
 }
 ```
 
@@ -541,29 +566,29 @@ Cada línea termina con `COLOR_RESET` para que la terminal regrese a su color no
  */
 void Example_Colors(int number)
 {
-    DL_GPIO_clearPins(GPIO_PORT, GPIO_BLUE_PIN);
+    DL_GPIO_clearPins(GPIO_LEDS_PORT, GPIO_LEDS_BLUE_PIN);
     snprintf(buffer, sizeof(buffer), COLOR_RED    "Rojo:   %d\r\n"   COLOR_RESET, number);
     UART_Transmit(UART_0_INST, (uint8_t*)buffer, strlen(buffer));
     DELAY_MS(500);
-    DL_GPIO_setPins(GPIO_PORT, GPIO_BLUE_PIN);
+    DL_GPIO_setPins(GPIO_LEDS_PORT, GPIO_LEDS_BLUE_PIN);
 
-    DL_GPIO_clearPins(GPIO_PORT, GPIO_BLUE_PIN);
+    DL_GPIO_clearPins(GPIO_LEDS_PORT, GPIO_LEDS_BLUE_PIN);
     snprintf(buffer, sizeof(buffer), COLOR_GREEN  "Verde:  %d\r\n"   COLOR_RESET, number);
     UART_Transmit(UART_0_INST, (uint8_t*)buffer, strlen(buffer));
     DELAY_MS(500);
-    DL_GPIO_setPins(GPIO_PORT, GPIO_BLUE_PIN);
+    DL_GPIO_setPins(GPIO_LEDS_PORT, GPIO_LEDS_BLUE_PIN);
 
-    DL_GPIO_clearPins(GPIO_PORT, GPIO_BLUE_PIN);
+    DL_GPIO_clearPins(GPIO_LEDS_PORT, GPIO_LEDS_BLUE_PIN);
     snprintf(buffer, sizeof(buffer), COLOR_YELLOW "Amarillo: %d\r\n" COLOR_RESET, number);
     UART_Transmit(UART_0_INST, (uint8_t*)buffer, strlen(buffer));
     DELAY_MS(500);
-    DL_GPIO_setPins(GPIO_PORT, GPIO_BLUE_PIN);
+    DL_GPIO_setPins(GPIO_LEDS_PORT, GPIO_LEDS_BLUE_PIN);
 
-    DL_GPIO_clearPins(GPIO_PORT, GPIO_BLUE_PIN);
+    DL_GPIO_clearPins(GPIO_LEDS_PORT, GPIO_LEDS_BLUE_PIN);
     snprintf(buffer, sizeof(buffer), COLOR_BLUE   "Azul:   %d\r\n"   COLOR_RESET, number);
     UART_Transmit(UART_0_INST, (uint8_t*)buffer, strlen(buffer));
     DELAY_MS(500);
-    DL_GPIO_setPins(GPIO_PORT, GPIO_BLUE_PIN);
+    DL_GPIO_setPins(GPIO_LEDS_PORT, GPIO_LEDS_BLUE_PIN);
 }
 ```
 
@@ -600,7 +625,7 @@ int main(void)
     /* Infinite loop */
     while (1) {
         UART_Receive(UART_0_INST, RxData, sizeof(RxData));       // Espera exactamente 5 bytes
-        DL_GPIO_togglePins(GPIO_PORT, GPIO_BLUE_PIN);            // Indica que llegó un bloque
+        DL_GPIO_togglePins(GPIO_LEDS_PORT, GPIO_LEDS_BLUE_PIN);            // Indica que llegó un bloque
         UART_Transmit(UART_0_INST, RxData, sizeof(RxData));      // Echo
     }
 }
@@ -637,7 +662,7 @@ openocd -f interface/cmsis-dap.cfg -c "cmsis-dap vid_pid 0x1a86 0x8012" \
 
 Para el ejemplo de recepción, usa `Debug/UART_Receive.out`.
 
-También puedes usar el script del repositorio, que busca el `.out` del proyecto y avisa si `main.c` o el `.syscfg` son más recientes que el binario (es decir, si falta recompilar):
+O con el script del repositorio, desde la raíz, que busca el `.out` del proyecto y avisa si `main.c` o el `.syscfg` son más recientes que el binario (es decir, si falta recompilar):
 
 ```bash
 ./scripts/flash.sh UART_SendData_Polling
@@ -677,7 +702,7 @@ También puedes usar el script del repositorio, que busca el `.out` del proyecto
 | `HAL_UART_Receive(&huart1, data, size, HAL_MAX_DELAY)` | `UART_Receive(UART_0_INST, data, size)` → `DL_UART_Main_receiveDataBlocking()` por byte | Sin `Timeout` |
 | `HAL_UART_Receive(..., timeout)` | `DL_UART_Main_receiveDataCheck()` + contador de tiempo | |
 | `HAL_Delay(1000)` | `DELAY_MS(1000)` | Ver el [Blink](/PerifericosBasicos/HelloWorld/README.md#retardos-con-delay_cycles) |
-| `HAL_GPIO_TogglePin(GPIOC, GPIO_PIN_13)` | `DL_GPIO_togglePins(GPIO_PORT, GPIO_BLUE_PIN)` | |
+| `HAL_GPIO_TogglePin(GPIOC, GPIO_PIN_13)` | `DL_GPIO_togglePins(GPIO_LEDS_PORT, GPIO_LEDS_BLUE_PIN)` | |
 
 # Resultado Esperado
 
