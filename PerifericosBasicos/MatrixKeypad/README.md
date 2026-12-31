@@ -80,10 +80,10 @@ De los pasos 2 a 4 se encarga la función [`Read_Keypad()`](#función-read_keypa
 - Placa WeAct MSPM0G3507 Core Board V1.0 (MSPM0G3507SRHBR, VQFN-32).
 - WCH-LinkE en modo DAP y [TI OpenOCD](https://www.ti.com/tool/download/CCSTUDIO-OPENOCD) 1.5.2 (igual que en el [Blink](/PerifericosBasicos/HelloWorld/README.md#cargar-el-programa-en-la-placa)).
 - **Teclado matricial 4x4** (de membrana o de botones).
-- **Convertidor USB a TTL de 3,3 V** (CH340, CP2102, FT232…).
+- **4 resistencias de 330 Ω a 1 kΩ** (recomendadas), una para cada fila. Protegen los pines si se pulsan dos teclas a la vez.
 - Un programa de terminal serial con soporte de **ANSI y UTF-8**: `picocom` en Linux o PuTTY en Windows.
 - Protoboard y cables.
-- Cable USB-C para alimentar la placa.
+- Cable USB-C de datos: alimenta la placa y lleva los mensajes a la terminal.
 
 # Funcionamiento de un Teclado Matricial
 Un teclado matricial es una **malla de filas y columnas** con un pulsador en cada cruce. Al presionar una tecla, su fila queda conectada con su columna:
@@ -163,11 +163,14 @@ Añade otro módulo `GPIO` llamado **`COLUMNS`**, también con cuatro pines:
 
   `Internal Resistor` está dentro de `Digital IOMUX Features`, que viene plegado.
 
+  >[!Warning]
+  >**En la WeAct V1.0, `PA2` no sale a los conectores**: solo va a una resistencia de 100 kΩ y a un punto de prueba de la placa. Con la configuración de la tabla, que es la del proyecto del repositorio, la columna `C3` (teclas `3`, `6`, `9` y `#`) no se puede cablear. Para usar el teclado completo, pon `C3` en el pin **`12`** (`PA12`, pin 16 del chip) y conecta ahí esa columna. El código no cambia, porque usa las macros de SysConfig.
+
   >[!Important]
   >La **pull-up es imprescindible** en las cuatro columnas. Sin ella, una columna sin tecla pulsada queda flotando y el programa detecta teclas que nadie ha presionado.
 
   >[!Note]
-  >`PA3` a `PA6` son también los pines de los cristales externos (`LFXT` y `HFXT`). En la WeAct quedan libres porque la placa no lleva cristales. En otra placa, compruébalo antes de usarlos.
+  >`PA3` a `PA6` son también los pines para cristales externos (`LFXT` y `HFXT`), unos componentes que dan un reloj más preciso. En la WeAct quedan libres porque la placa no lleva cristales. En otra placa, compruébalo antes de usarlos.
 
 ## 4. Configurar el SysTick, el UART y el LED
 Estos tres módulos se configuran igual que en los tutoriales anteriores:
@@ -180,7 +183,7 @@ Estos tres módulos se configuran igual que en los tutoriales anteriores:
 
   El LED azul queda configurado pero `main.c` no lo usa: `Set` lo mantiene **apagado**, porque es activo en bajo.
 
-  Comprueba en el dibujo del chip que los pines 1 (`PA0`) y 6 a 15 (`PA2` a `PA11`) están en verde.
+  Comprueba en el dibujo del chip que los pines 1 (`PA0`) y 6 a 15 (`PA2` a `PA11`) están en verde. Si pusiste `C3` en `PA12`, estará en verde el 16 en lugar del 6.
 
 ## 5. Generar el Código
 Compila con `Ctrl + B`. En `Debug/syscfg/ti_msp_dl_config.h` aparecen las macros del teclado:
@@ -223,31 +226,24 @@ Compila con `Ctrl + B`. En `Debug/syscfg/ti_msp_dl_config.h` aparecen las macros
   | 4 | `R4` (fila `* 0 # D`) | `PA5` |
   | 5 | `C1` (columna `1 4 7 *`) | `PA4` |
   | 6 | `C2` (columna `2 5 8 0`) | `PA3` |
-  | 7 | `C3` (columna `3 6 9 #`) | `PA2` |
+  | 7 | `C3` (columna `3 6 9 #`) | `PA12` si seguiste el aviso del [paso 3](#3-configurar-las-columnas) (`PA2` no está en el conector) |
   | 8 | `C4` (columna `A B C D`) | `PA9` |
 
-  Los siete primeros van a pines consecutivos (`PA8` a `PA2`); **`C4` rompe el orden** y va a `PA9`. El teclado no necesita alimentación ni `GND`.
+  Los seis primeros van a pines consecutivos (`PA8` a `PA3`); **`C3` y `C4` rompen el orden**. En cada fila, intercala la resistencia de 330 Ω a 1 kΩ entre el pin y el teclado (el motivo está en [Limitaciones](#limitaciones)). El teclado no necesita alimentación ni `GND`.
 
   >[!Tip]
-  >El orden del conector cambia según el fabricante. Para comprobarlo, pon el multímetro en continuidad: con la tecla `1` pulsada solo deben conducir los pines de `R1` y `C1`; con la tecla `D`, los de `R4` y `C4`.
+  >El orden del conector cambia según el fabricante. Para comprobarlo, usa un multímetro en modo continuidad (pita si dos puntos están conectados): con la tecla `1` pulsada solo deben conducir los pines de `R1` y `C1`; con la tecla `D`, los de `R4` y `C4`.
 
-**Convertidor USB-TTL.** Igual que en el [tutorial de UART](/PerifericosBasicos/UART/README.md#5-conexiones-físicas):
-
-  | WeAct MSPM0G3507 | Convertidor USB-TTL |
-  |---|---|
-  | `PA10` (TX) | `RX` |
-  | `PA11` (RX) | `TX` |
-  | `GND` | `GND` |
-  | — | `VCC` / `5V` ❌ **No conectar** |
-
-  >[!Caution]
-  >Usa un convertidor de **3,3 V**: `PA10` y `PA11` no son tolerantes a 5 V.
+**Terminal.** Usa el propio cable USB-C de la placa: no hay que conectar nada más (ver el [UART](/PerifericosBasicos/UART/README.md#5-conexiones-físicas)).
 
 # Implementación del Escaneo
 Esta sección explica las partes principales. El código completo está en [`main.c`](/PerifericosBasicos/MatrixKeypad/MatrixKeypad/main.c).
 
+>[!Important]
+>Si creaste el proyecto desde cero, **copia todo el contenido de [`main.c`](/PerifericosBasicos/MatrixKeypad/MatrixKeypad/main.c) en el tuyo** (borra antes el del ejemplo) y vuelve a compilar. Los fragmentos de esta sección están recortados para explicarlos y no compilan por separado.
+
 ## Mapa de teclas
-Una matriz relaciona cada cruce con su carácter. Si tu teclado tiene otra serigrafía, solo hay que cambiar esta tabla:
+Una matriz relaciona cada cruce con su carácter. Si las teclas de tu teclado tienen otros símbolos impresos, solo hay que cambiar esta tabla:
 
 ```C
 static const char keyMap[4][4] =
