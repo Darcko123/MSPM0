@@ -79,7 +79,7 @@ Sirve para regular el brillo de un LED, la velocidad de un motor o la posición 
 - ✅ Cambio del ciclo de trabajo sincronizado con el periodo, sin pulsos defectuosos.
 - ✅ Ciclo de trabajo de 0 % y 100 % sin casos raros.
 - ✅ Dos canales independientes con un solo timer (`TIMG7`).
-- ✅ Límites de pulso ajustables para calibrar cada servo.
+- ✅ Límites de pulso ajustables para calibrar los servos (los dos comparten los mismos límites).
 
 ## Componentes Requeridos
 - [Code Composer Studio 12.8.1](https://www.ti.com/tool/CCSTUDIO) con TI Clang 3.2.2.LTS.
@@ -351,6 +351,7 @@ Compila con `Ctrl + B`. En `Debug/syscfg/ti_msp_dl_config.h` aparecen las macros
   >- No alimentes los servos desde el pin de 3,3 V de la placa. Al arrancar consumen cientos de mA y pueden reiniciar o dañar la placa.
   >- Une los **GND** de la fuente y de la placa. Sin un GND común, el servo no reconoce la señal.
   >- `PA26` y `PA27` no son tolerantes a 5 V: conecta a ellos solo el cable de señal.
+  >- Antes de grabar, ajusta los [límites del servo](#calibrar-el-servo). Se moverá en cuanto arranque el programa.
 
   La mayoría de los servos de 5 V aceptan una señal de 3,3 V. Si el tuyo no responde, intercala un adaptador de niveles (un módulo que pasa la señal de 3,3 V a 5 V) en el cable de señal.
 
@@ -501,20 +502,24 @@ static void Servo_SetAngle(GPTIMER_Regs *timer, DL_TIMER_CC_INDEX channel, uint3
 Los extremos de 500 y 2500 µs son los de la versión STM32, pero **no todos los servos los alcanzan**. Algunos llegan a su tope antes.
 
 1. Empieza con valores prudentes: `SERVO_MIN_US` = `1000` y `SERVO_MAX_US` = `2000`.
-2. Amplía cada límite en pasos de 50 µs y observa el servo en 0° y en 180°.
+2. Amplía cada límite en pasos de 50 µs y observa el servo en 0° y en 180°. Después de cada cambio hay que compilar y grabar de nuevo.
 3. Si zumba, vibra o se calienta en un extremo, está forzando el tope. Retrocede un paso.
 
 >[!Note]
 >El oscilador interno del MSPM0 puede desviarse hasta un 2,6 %, y el pulso se desvía en la misma proporción. En un pulso de 2500 µs son unos 65 µs, es decir, unos 6°. La calibración con tu placa y tu servo compensa también este error.
 
 # Cargar el Programa en la Placa
-Compila el proyecto en CCS (`Ctrl + B`) y usa el script del repositorio, desde la raíz:
+
+>[!Warning]
+>**Antes de grabar `PWM_Servo` por primera vez:** los servos se mueven en cuanto termina la grabación o se reinicia la placa, y con los límites del ejemplo (500 y 2500 µs) algunos chocan con su tope. Deja libre su recorrido, pon los [límites prudentes](#calibrar-el-servo) (`1000U` y `2000U`) en `main.c` y **vuelve a compilar** con `Ctrl + B`.
+
+Compila el proyecto en CCS (`Ctrl + B`). Si importaste el proyecto del repositorio, usa su script, desde la raíz:
 
 ```bash
 ./scripts/flash.sh PWM_LED
 ```
 
-O directamente con OpenOCD, desde la carpeta del proyecto:
+Si lo creaste tú, usa OpenOCD desde la carpeta del proyecto:
 
 ```bash
 openocd -f interface/cmsis-dap.cfg -c "cmsis-dap vid_pid 0x1a86 0x8012" \
@@ -523,9 +528,6 @@ openocd -f interface/cmsis-dap.cfg -c "cmsis-dap vid_pid 0x1a86 0x8012" \
 ```
 
 Para el otro ejemplo, cambia el nombre por `PWM_Servo`.
-
->[!Note]
->Los servos se mueven **en cuanto termina la grabación** o se reinicia la placa. Antes de grabar `PWM_Servo` por primera vez, deja libre su recorrido y pon los [límites prudentes](#calibrar-el-servo) (`1000U` y `2000U`): con los del ejemplo (500 y 2500 µs), algunos servos chocan con su tope.
 
 >[!Tip]
 >Con el programa detenido en GDB, `print TIMG7->COUNTERREGS.LOAD` debe dar `999` en `PWM_LED` y `19999` en `PWM_Servo`. `print TIMG7->COUNTERREGS.CC_01[0]` muestra el valor de comparación del canal 0.

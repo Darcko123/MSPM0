@@ -77,7 +77,7 @@ Aquí se usa una salida. La entrada se ve en el siguiente tutorial, [ButtonToggl
 - [MSPM0 SDK 2.12.00.08](https://www.ti.com/tool/MSPM0-SDK) y [SysConfig 1.28.0](https://www.ti.com/tool/SYSCONFIG).
 - Placa WeAct MSPM0G3507 Core Board V1.0 (MSPM0G3507SRHBR, VQFN-32).
 - WCH-LinkE en modo DAP (programador/depurador) y [TI OpenOCD](https://www.ti.com/tool/download/CCSTUDIO-OPENOCD) 1.5.2.
-- `gdb-multiarch` para depurar paso a paso (`sudo apt install gdb-multiarch`).
+- Opcional: `gdb-multiarch` para depurar paso a paso (`sudo apt install gdb-multiarch`).
 - Cable USB-C para alimentar la placa.
 
 # Configuración del Proyecto en CCS
@@ -460,7 +460,7 @@ Alimenta la placa por su USB-C. No conectes también el 3,3 V del WCH-LinkE: ten
 >El WCH-LinkE sale de fábrica en modo RISC-V. Para pasarlo a modo ARM (DAP), mantén pulsado `ModeS` mientras lo conectas al USB. El modo queda guardado. En Linux puedes comprobarlo con `lsusb`: `1a86:8012` es el modo DAP (el correcto) y `1a86:8010`, el RISC-V.
 
 ## Preparar OpenOCD
-Al instalarlo, el TI OpenOCD no queda en el `PATH`, la lista de carpetas donde el sistema busca los programas. Añade esta línea al final de `~/.bashrc` (o de `~/.zshrc`, si usas zsh) y **abre una terminal nueva** para que tenga efecto:
+Al instalarlo, el TI OpenOCD no queda en el `PATH`, la lista de carpetas donde el sistema busca los programas. Añade esta línea al final de `~/.bashrc` y **abre una terminal nueva** para que tenga efecto. Puedes abrir el archivo con `nano ~/.bashrc` (guardar: `Ctrl + O` y `Enter`; salir: `Ctrl + X`). Si `echo $SHELL` termina en `zsh`, usa `~/.zshrc`:
 
 ```bash
 export PATH="$HOME/ti/ti-openocd_1.5.2/openocd/bin:$PATH"
@@ -478,7 +478,10 @@ export PATH="$HOME/ti/ti-openocd_1.5.2/openocd/bin:$PATH"
 
 ## Grabar
   - Compila en CCS con `Ctrl + B`.
-  - Abre una terminal y entra en la carpeta de tu proyecto con `cd` y la ruta de `Location` ([paso 1](#1-importar-el-proyecto-base)). Dentro debe estar la carpeta `Debug`.
+  - Abre una terminal y entra en la carpeta de tu proyecto con `cd` y la ruta de `Location` ([paso 1](#1-importar-el-proyecto-base)). Dentro debe estar la carpeta `Debug`. Por ejemplo, si `Location` es `/home/ana/workspace_v12/HolaMundo`:
+    ```bash
+    cd /home/ana/workspace_v12/HolaMundo
+    ```
   - Ejecuta:
     ```bash
     openocd -f interface/cmsis-dap.cfg -c "cmsis-dap vid_pid 0x1a86 0x8012" \

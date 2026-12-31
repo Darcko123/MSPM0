@@ -666,7 +666,7 @@ En PuTTY, la opción equivalente es `Terminal` > `Implicit LF in every CR`. Sin 
 >`DL_UART_Main_receiveDataBlocking()` espera **para siempre**: no tiene el parámetro `Timeout` de `HAL_UART_Receive()`. Si necesitas un tiempo máximo de espera, usa `DL_UART_Main_receiveDataCheck()` dentro de un bucle que compruebe el tiempo transcurrido (por ejemplo, con el `millis()` del [ButtonToggleLed](/PerifericosBasicos/ButtonToggleLed/README.md)).
 
 # Cargar el Programa en la Placa
-Igual que en el [Blink](/PerifericosBasicos/HelloWorld/README.md#cargar-el-programa-en-la-placa), cambiando el nombre del `.out`:
+Igual que en el [Blink](/PerifericosBasicos/HelloWorld/README.md#cargar-el-programa-en-la-placa), desde la carpeta del proyecto y cambiando el nombre del `.out`:
 
 ```bash
 openocd -f interface/cmsis-dap.cfg -c "cmsis-dap vid_pid 0x1a86 0x8012" \
@@ -676,7 +676,7 @@ openocd -f interface/cmsis-dap.cfg -c "cmsis-dap vid_pid 0x1a86 0x8012" \
 
 Para el ejemplo de recepción, usa `Debug/UART_Receive.out`.
 
-O con el script del repositorio, desde la raíz, que busca el `.out` del proyecto y avisa si `main.c` o el `.syscfg` son más recientes que el binario (es decir, si falta recompilar):
+Si importaste el proyecto del repositorio, también puedes usar su script, desde la raíz, que busca el `.out` del proyecto y avisa si `main.c` o el `.syscfg` son más recientes que el binario (es decir, si falta recompilar):
 
 ```bash
 ./scripts/flash.sh UART_SendData_Polling

@@ -138,6 +138,11 @@ Sigue los pasos 1 a 3 del [Blink](/PerifericosBasicos/HelloWorld/README.md#confi
   >[!Tip]
   >¿Prefieres partir del proyecto ya hecho? Impórtalo como se explica en [Usar un proyecto ya hecho](/PerifericosBasicos/README.md#usar-un-proyecto-ya-hecho). Los pasos siguientes te servirán para entender su configuración.
 
+  >[!Warning]
+  >**Cambia el pin de `C3`, tanto si creas el proyecto como si lo importas.** El proyecto del repositorio usa `PA2`, que **en la WeAct V1.0 no sale a los conectores** (solo va a una resistencia de 100 kΩ y a un punto de prueba). Sin el cambio, las teclas `3`, `6`, `9` y `#` no se pueden cablear.
+  >
+  >Si lo importaste: abre `MatrixKeypad.syscfg`, entra en `GPIO` > `COLUMNS` > `C3`, pon `Assigned Pin` en **`12`**, guarda y compila. `main.c` funciona igual porque usa las macros de SysConfig; solo su comentario inicial seguirá diciendo `PA2`.
+
 ## 2. Configurar las Filas
   - En SysConfig, añade un módulo `GPIO` y ponle como nombre **`ROWS`**.
   - En `Group Pins`, pulsa `ADD` hasta tener cuatro pines y configúralos:
@@ -157,14 +162,11 @@ Añade otro módulo `GPIO` llamado **`COLUMNS`**, también con cuatro pines:
   | `Name` | `Direction` | `Internal Resistor` | `Assigned Port` | `Assigned Pin` | Pin del chip |
   |---|---|---|---|---|---|
   | `C4` | `Input` | `Pull-Up Resistor` | `PORTA` | `9` | 13 |
-  | `C3` | `Input` | `Pull-Up Resistor` | `PORTA` | `2` | 6 |
+  | `C3` | `Input` | `Pull-Up Resistor` | `PORTA` | `12` (el proyecto del repositorio trae `2`, ver el [paso 1](#1-crear-el-proyecto)) | 16 |
   | `C2` | `Input` | `Pull-Up Resistor` | `PORTA` | `3` | 7 |
   | `C1` | `Input` | `Pull-Up Resistor` | `PORTA` | `4` | 8 |
 
   `Internal Resistor` está dentro de `Digital IOMUX Features`, que viene plegado.
-
-  >[!Warning]
-  >**En la WeAct V1.0, `PA2` no sale a los conectores**: solo va a una resistencia de 100 kΩ y a un punto de prueba de la placa. Con la configuración de la tabla, que es la del proyecto del repositorio, la columna `C3` (teclas `3`, `6`, `9` y `#`) no se puede cablear. Para usar el teclado completo, pon `C3` en el pin **`12`** (`PA12`, pin 16 del chip) y conecta ahí esa columna. El código no cambia, porque usa las macros de SysConfig.
 
   >[!Important]
   >La **pull-up es imprescindible** en las cuatro columnas. Sin ella, una columna sin tecla pulsada queda flotando y el programa detecta teclas que nadie ha presionado.
@@ -183,7 +185,7 @@ Estos tres módulos se configuran igual que en los tutoriales anteriores:
 
   El LED azul queda configurado pero `main.c` no lo usa: `Set` lo mantiene **apagado**, porque es activo en bajo.
 
-  Comprueba en el dibujo del chip que los pines 1 (`PA0`) y 6 a 15 (`PA2` a `PA11`) están en verde. Si pusiste `C3` en `PA12`, estará en verde el 16 en lugar del 6.
+  Comprueba en el dibujo del chip que los pines 1 (`PA0`) y 7 a 16 (`PA3` a `PA12`) están en verde.
 
 ## 5. Generar el Código
 Compila con `Ctrl + B`. En `Debug/syscfg/ti_msp_dl_config.h` aparecen las macros del teclado:
@@ -197,7 +199,7 @@ Compila con `Ctrl + B`. En `Debug/syscfg/ti_msp_dl_config.h` aparecen las macros
 
   #define COLUMNS_PORT       (GPIOA)
   #define COLUMNS_C4_PIN     (DL_GPIO_PIN_9)
-  #define COLUMNS_C3_PIN     (DL_GPIO_PIN_2)
+  #define COLUMNS_C3_PIN     (DL_GPIO_PIN_12)
   #define COLUMNS_C2_PIN     (DL_GPIO_PIN_3)
   #define COLUMNS_C1_PIN     (DL_GPIO_PIN_4)
   ```
@@ -226,10 +228,10 @@ Compila con `Ctrl + B`. En `Debug/syscfg/ti_msp_dl_config.h` aparecen las macros
   | 4 | `R4` (fila `* 0 # D`) | `PA5` |
   | 5 | `C1` (columna `1 4 7 *`) | `PA4` |
   | 6 | `C2` (columna `2 5 8 0`) | `PA3` |
-  | 7 | `C3` (columna `3 6 9 #`) | `PA12` si seguiste el aviso del [paso 3](#3-configurar-las-columnas) (`PA2` no está en el conector) |
+  | 7 | `C3` (columna `3 6 9 #`) | `PA12` (después del cambio del [paso 1](#1-crear-el-proyecto)) |
   | 8 | `C4` (columna `A B C D`) | `PA9` |
 
-  Los seis primeros van a pines consecutivos (`PA8` a `PA3`); **`C3` y `C4` rompen el orden**. En cada fila, intercala la resistencia de 330 Ω a 1 kΩ entre el pin y el teclado (el motivo está en [Limitaciones](#limitaciones)). El teclado no necesita alimentación ni `GND`.
+  Los seis primeros van a pines consecutivos (`PA8` a `PA3`); **`C3` y `C4` rompen el orden**. En cada fila, intercala una resistencia de 330 Ω a 1 kΩ entre el pin y el teclado. El programa funciona sin ellas, pero protegen los pines si se pulsan dos teclas de la misma columna (ver [Limitaciones](#limitaciones)). El teclado no necesita alimentación ni `GND`.
 
   >[!Tip]
   >El orden del conector cambia según el fabricante. Para comprobarlo, usa un multímetro en modo continuidad (pita si dos puntos están conectados): con la tecla `1` pulsada solo deben conducir los pines de `R1` y `C1`; con la tecla `D`, los de `R4` y `C4`.
@@ -416,7 +418,7 @@ openocd -f interface/cmsis-dap.cfg -c "cmsis-dap vid_pid 0x1a86 0x8012" \
         -c "program Debug/MatrixKeypad.out verify reset exit"
 ```
 
-O con el script del repositorio, desde la raíz:
+Si importaste el proyecto del repositorio, también puedes usar su script, desde la raíz (después de cambiar `C3` y compilar):
 
 ```bash
 ./scripts/flash.sh MatrixKeypad
@@ -458,7 +460,7 @@ En PuTTY, comprueba que `Window` > `Translation` > `Remote character set` está 
 | STM32 HAL | MSPM0 DriverLib | Nota |
 |---|---|---|
 | `GPIO_Output` en `PA4`-`PA7` | Grupo `ROWS` en `PA5`-`PA8` | Filas |
-| `GPIO_Input` en `PA0`-`PA3` | Grupo `COLUMNS` en `PA2`-`PA4` y `PA9` | Columnas |
+| `GPIO_Input` en `PA0`-`PA3` | Grupo `COLUMNS` en `PA3`, `PA4`, `PA9` y `PA12` | Columnas |
 | `GPIO Pull-up/Pull-down` = `Pull-up` | `Internal Resistor` = `Pull-Up Resistor` | |
 | `User Label`: `R1` → `R1_Pin`, `R1_GPIO_Port` | `Name`: `R1` → `ROWS_R1_PIN`, `ROWS_PORT` | |
 | `HAL_GPIO_WritePin(port, pin, GPIO_PIN_RESET)` | `DL_GPIO_clearPins(port, pin)` | Activa la fila |
@@ -518,7 +520,7 @@ Después de pulsar `1`, `2`, `3`, `B`, `5`, `*`, `0` y `#`, la terminal muestra 
 - **No aparece nada en la terminal**: revisa la conexión del UART y el puerto (ver [Resultado Esperado del UART](/PerifericosBasicos/UART/README.md#resultado-esperado)).
 - **La interfaz aparece, pero ninguna tecla responde**: comprueba el cableado del teclado con el multímetro.
 - **Aparecen teclas sin tocar nada**: falta la pull-up en alguna columna.
-- **No responde una fila o una columna entera** (por ejemplo `A`, `B`, `C` y `D`): ese cable está suelto o en otro pin. Con la cuarta columna, comprueba que `C4` va a `PA9`.
+- **No responde una fila o una columna entera** (por ejemplo `A`, `B`, `C` y `D`): ese cable está suelto o en otro pin. Con la cuarta columna, comprueba que `C4` va a `PA9`. Con la tercera (`3`, `6`, `9` y `#`), que cambiaste `C3` a `PA12` en SysConfig ([paso 1](#1-crear-el-proyecto)).
 - **Pulsas `2` y aparece `4`**: las filas y las columnas están intercambiadas.
 - **Pulsas `1` y aparece `D`**: el conector del teclado está al revés.
 - **La pantalla se desplaza o los recuadros se repiten**: la ventana tiene menos de 35 filas.

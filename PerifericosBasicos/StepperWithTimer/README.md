@@ -452,7 +452,7 @@ openocd -f interface/cmsis-dap.cfg -c "cmsis-dap vid_pid 0x1a86 0x8012" \
         -c "program Debug/StepperWithTimer.out verify reset exit"
 ```
 
-O con el script del repositorio, desde la raíz:
+Si importaste el proyecto del repositorio, también puedes usar su script, desde la raíz:
 
 ```bash
 ./scripts/flash.sh StepperWithTimer

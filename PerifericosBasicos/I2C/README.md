@@ -113,7 +113,7 @@ La mayoría de los módulos para aficionados (acelerómetros, sensores de temper
 - Una terminal serial en el PC (igual que en el [UART](/PerifericosBasicos/UART/README.md#6-terminal-serial)). Usa el mismo cable USB-C de la placa.
 - **Al menos un dispositivo I2C de 3,3 V** (sensor, pantalla OLED, RTC…). `I2C_Mem_Polling` e `I2C_Mem_IT` necesitan un **MPU6050**.
 - 2 resistencias de 4,7 kΩ, si el módulo no incluye *pull-ups*.
-- Protoboard, cables y cable USB-C para alimentar la placa.
+- Protoboard, cables y cable USB-C de datos (alimenta la placa y lleva los mensajes al PC).
 
 # Conceptos Básicos
 
@@ -1245,13 +1245,7 @@ XFER_IDLE --(cada 500 ms)--> XFER_BUSY --(I2C_MemRxCpltCallback)--> XFER_DONE --
 >Para reducir las interrupciones, sube `RX FIFO Trigger Level` en SysConfig. Con `RX FIFO contains >= 4 bytes`, la ráfaga de 14 bytes necesita unas 4 en lugar de 14: los 2 últimos bytes los recoge `RX_DONE`. El código no cambia.
 
 # Cargar el Programa en la Placa
-Compila el proyecto en CCS (`Ctrl + B`) y usa el script del repositorio, desde la raíz. Busca el `.out` por el nombre del proyecto:
-
-```bash
-./scripts/flash.sh I2C_Scanner
-```
-
-O directamente con OpenOCD, desde la carpeta del proyecto:
+Compila el proyecto en CCS (`Ctrl + B`) y grábalo con OpenOCD desde la carpeta del proyecto ([cómo encontrarla](/PerifericosBasicos/HelloWorld/README.md#1-importar-el-proyecto-base)):
 
 ```bash
 openocd -f interface/cmsis-dap.cfg -c "cmsis-dap vid_pid 0x1a86 0x8012" \

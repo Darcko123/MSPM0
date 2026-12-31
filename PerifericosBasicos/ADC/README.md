@@ -108,7 +108,7 @@ De pedir la conversión y leerla se encarga la función `ADC_Read()` del [primer
 - WCH-LinkE en modo DAP y [TI OpenOCD](https://www.ti.com/tool/download/CCSTUDIO-OPENOCD) 1.5.2 (igual que en el [Blink](/PerifericosBasicos/HelloWorld/README.md#cargar-el-programa-en-la-placa)).
 - Una terminal serial en el PC (igual que en el [UART](/PerifericosBasicos/UART/README.md#6-terminal-serial)). Usa el mismo cable USB-C de la placa.
 - **Potenciómetro de 10 kΩ**: uno para los tres primeros ejemplos y tres para `ADC_DMA_Multichannel`.
-- Protoboard, cables y cable USB-C para alimentar la placa.
+- Protoboard, cables y cable USB-C de datos (alimenta la placa y lleva los mensajes al PC).
 - Recomendado: multímetro, para comprobar las lecturas y medir la tensión de referencia.
 
 # Conceptos Básicos
@@ -410,7 +410,7 @@ Compila con `Ctrl + B`. En `Debug/syscfg/ti_msp_dl_config.h` aparecen las macros
   >Un pin del ADC **sin conectar** no lee 0: queda flotando y da valores que cambian solos. Si solo tienes un potenciómetro, une los otros dos canales a `GND` o a `3V3`.
 
 # Funciones Comunes
-Este código es **igual en los cuatro ejemplos**. Dentro de `main.c`, las definiciones y los prototipos van al principio:
+Este código es **igual en los cuatro ejemplos**. Dentro de `main.c`, el orden es: 1) estas definiciones y prototipos, 2) el código del ejemplo que elijas (con su `main()`) y 3) las funciones comunes. Al principio:
 
 ```C
 #include "ti_msp_dl_config.h"
@@ -770,13 +770,7 @@ void ADC12_0_INST_IRQHandler(void)
 A 87 000 muestras por segundo, una interrupción por lectura dejaría a la CPU unos 370 ciclos entre una y otra. Con bloques de 64 muestras son unos 23 500.
 
 # Cargar el Programa en la Placa
-Compila el proyecto en CCS (`Ctrl + B`) y usa el script del repositorio, desde la raíz:
-
-```bash
-./scripts/flash.sh ADC_Polling
-```
-
-O directamente con OpenOCD, desde la carpeta del proyecto:
+Compila el proyecto en CCS (`Ctrl + B`) y grábalo con OpenOCD desde la carpeta del proyecto ([cómo encontrarla](/PerifericosBasicos/HelloWorld/README.md#1-importar-el-proyecto-base)):
 
 ```bash
 openocd -f interface/cmsis-dap.cfg -c "cmsis-dap vid_pid 0x1a86 0x8012" \

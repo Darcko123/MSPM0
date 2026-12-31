@@ -70,7 +70,7 @@ Y dos proyectos que combinan varios periféricos:
 | [SysConfig 1.28.0](https://www.ti.com/tool/SYSCONFIG) | La herramienta gráfica de configuración. Se abre dentro de CCS |
 | [TI OpenOCD 1.5.2](https://www.ti.com/tool/download/CCSTUDIO-OPENOCD) | Graba el programa en la placa a través del WCH-LinkE |
 
-Instálalos en ese orden. En el instalador de CCS, marca los componentes de **MSPM0** cuando pregunte por las familias de chips. Al abrir CCS, el SDK y SysConfig deben aparecer en `Window` > `Preferences` > `Code Composer Studio` > `Products`. Si no aparecen, añade ahí la carpeta `~/ti` y pulsa `Refresh`.
+Instálalos en ese orden, con las versiones de la tabla (en la página de cada uno puedes elegir versiones anteriores). En Linux, los instaladores `.run` se ejecutan desde una terminal abierta en la carpeta de descargas: `chmod +x archivo.run` y después `./archivo.run`. Elige siempre `~/ti` como carpeta de instalación. En el instalador de CCS, marca los componentes de **MSPM0** cuando pregunte por las familias de chips. Al abrir CCS, el SDK y SysConfig deben aparecer en `Window` > `Preferences` > `Code Composer Studio` > `Products`. Si no aparecen, añade ahí la carpeta `~/ti` y pulsa `Refresh`.
 
 Los comandos de los tutoriales están escritos para **Linux** y suponen que instalaste todo en la carpeta `~/ti`, la que proponen los instaladores (`~` es tu carpeta personal). Si usas otra, cambia la ruta.
 
@@ -84,9 +84,9 @@ Los comandos de los tutoriales están escritos para **Linux** y suponen que inst
 ## Usar un proyecto ya hecho
 1. Descarga el repositorio, con `git clone https://github.com/Darcko123/MSPM0.git` o con el botón `Code` > `Download ZIP` de GitHub.
 2. En CCS, ve a `File` > `Import` > `Code Composer Studio` > `CCS Projects`.
-3. En `Select search-directory` elige la carpeta del tutorial (por ejemplo, `MSPM0/PerifericosBasicos/ButtonToggleLed`), marca el proyecto y pulsa `Finish`.
+3. En `Select search-directory` elige la carpeta del tutorial (por ejemplo, `MSPM0/PerifericosBasicos/ButtonToggleLed`), marca el proyecto, **desmarca `Copy projects into workspace`** y pulsa `Finish`. Así trabajas sobre la carpeta del repositorio; si lo copias, `flash.sh` no encontrará lo que compiles.
 4. Compila con `Ctrl + B`. Se crea la carpeta `Debug/`, con el programa listo para grabar: `Debug/<Proyecto>.out`.
-5. Haz las conexiones de la sección *Conexiones Físicas* del tutorial.
+5. Haz las conexiones de la sección *Conexiones Físicas* del tutorial y lee sus avisos. Dos proyectos piden un cambio antes de grabar: [MatrixKeypad](/PerifericosBasicos/MatrixKeypad/README.md#1-crear-el-proyecto) (el pin de una columna) y [PWM_Servo](/PerifericosBasicos/PWM/README.md#calibrar-el-servo) (los límites del servo).
 6. Graba la placa. Desde una terminal abierta en la carpeta `MSPM0`:
    ```bash
    ./scripts/flash.sh ButtonToggleLed
@@ -137,6 +137,7 @@ No hace falta dominar esto para hacer funcionar los ejemplos, pero te ayudará a
 |---|---|
 | `a \| b` | Junta los bits a 1 de `a` y de `b`. Se usa para nombrar varios pines a la vez |
 | `a & b` | Deja solo los bits a 1 que están en los dos. `if (pines & PIN_X)` pregunta "¿está `PIN_X` entre estos?" |
+| `~a` | Invierte todos los bits. `x & ~BIT` pone a 0 ese bit y deja los demás como estaban |
 | `1 << n` | Un número con un solo bit a 1, el de la posición `n`: `1 << 3` = `0b1000` = 8 |
 | `!`, `!=` | "No" y "distinto de". `if (!x)` se cumple cuando `x` vale 0 |
 | `cond ? a : b` | Vale `a` si se cumple la condición y `b` si no. Es un `if`/`else` en una línea |

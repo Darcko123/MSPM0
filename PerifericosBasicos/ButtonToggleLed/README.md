@@ -416,7 +416,7 @@ while (1) {
 >El botón también rebota al **soltarlo**. Por eso hay un `DELAY_MS(DEBOUNCE_MS)` en los dos flancos. Sin el segundo, un rebote al soltar después de una pulsación larga se leería como una nueva pulsación de unos pocos milisegundos (corta) y cambiaría también el LED azul.
 
 >[!Tip]
->Si los LEDs cambian solos o una pulsación cuenta doble, sube `DEBOUNCE_MS` (algunos botones rebotan durante 20-30 ms). Si notas el botón lento, bájalo. `LONG_PRESS_MS` también se puede ajustar a tu gusto.
+>Si los LEDs cambian solos o una pulsación cuenta doble, sube `DEBOUNCE_MS`: lo normal es que un botón rebote menos de 30 ms, pero los hay peores, sobre todo si están gastados. Si notas el botón lento, bájalo. `LONG_PRESS_MS` también se puede ajustar a tu gusto.
 
 ## Código completo de `main.c`
 Está en [`main.c`](/PerifericosBasicos/ButtonToggleLed/ButtonToggleLed/main.c) y junta `millis()` con la implementación 4. Aquí se omiten la cabecera y las marcas `USER CODE`. Para probar una de las otras tres, sustituye el contenido del `while (1)` y declara sus variables (como `lastToggle`) justo antes de él.
@@ -488,7 +488,7 @@ openocd -f interface/cmsis-dap.cfg -c "cmsis-dap vid_pid 0x1a86 0x8012" \
         -c "program Debug/ButtonToggleLed.out verify reset exit"
 ```
 
-O con el script del repositorio, desde la raíz:
+Si importaste el proyecto del repositorio, también puedes usar su script, desde la raíz:
 
 ```bash
 ./scripts/flash.sh ButtonToggleLed

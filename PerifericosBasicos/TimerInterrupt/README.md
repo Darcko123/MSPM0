@@ -96,7 +96,7 @@ Sirve para parpadear un LED, leer un sensor cada segundo, medir cuánto dura alg
 ## Timers disponibles en el MSPM0G3507
 El MSPM0G3507 tiene dos familias de timers: **TIMG** (*general purpose*) y **TIMA** (*advanced*, con más canales, tiempo muerto y fallos, pensados para PWM de motores). Para una interrupción periódica sirve cualquiera; en este tutorial se usan TIMG y se dejan los TIMA libres para PWM.
 
-| Timer | Contador | Dominio de potencia | `BUSCLK` | IRQ | Vector |
+| Timer | Contador | Dominio de potencia (parte del chip en la que está) | `BUSCLK` | IRQ | Vector |
 |---|---|---|---|---|---|
 | `TIMG0` | 16 bits | PD0 | `ULPCLK` | 16 | `TIMG0_IRQHandler` |
 | `TIMG8` | 16 bits | PD0 | `ULPCLK` | 2 | `TIMG8_IRQHandler` |
@@ -206,7 +206,7 @@ Es la misma fórmula que en STM32, $f_{out} = \frac{f_{clk}}{(PSC + 1)(ARR + 1)}
 | `Timer Clock Source` | Frecuencia | Cuándo usarla |
 |---|---|---|
 | `BUSCLK` | 32 MHz (`MCLK` o `ULPCLK`) | Por defecto. La que se usa aquí |
-| `MFCLK` | 4 MHz fijos | Si cambias `MCLK` y quieres que el timer no se entere. Hay que habilitarla en `SYSCTL` |
+| `MFCLK` | 4 MHz fijos | Si cambias `MCLK` y quieres que el timer no se entere. Hay que habilitarla en `SYSCTL`, el módulo de SysConfig para los relojes |
 | `LFCLK` | 32 768 Hz | Periodos largos y bajo consumo (sigue funcionando en `STOP` y `STANDBY`) |
 
 **Paso 2. Calcular el divisor mínimo.** Para que $n$ quepa en 16 bits ($n \le 65\,536$):
@@ -634,7 +634,7 @@ openocd -f interface/cmsis-dap.cfg -c "cmsis-dap vid_pid 0x1a86 0x8012" \
         -c "program Debug/TimerInterrupt.out verify reset exit"
 ```
 
-O con el script del repositorio, desde la raíz:
+Si importaste el proyecto del repositorio, también puedes usar su script, desde la raíz:
 
 ```bash
 ./scripts/flash.sh TimerInterrupt
