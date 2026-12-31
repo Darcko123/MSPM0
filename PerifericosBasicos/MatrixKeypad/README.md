@@ -138,11 +138,6 @@ Sigue los pasos 1 a 3 del [Blink](/PerifericosBasicos/HelloWorld/README.md#confi
   >[!Tip]
   >¿Prefieres partir del proyecto ya hecho? Impórtalo como se explica en [Usar un proyecto ya hecho](/PerifericosBasicos/README.md#usar-un-proyecto-ya-hecho). Los pasos siguientes te servirán para entender su configuración.
 
-  >[!Warning]
-  >**Cambia el pin de `C3`, tanto si creas el proyecto como si lo importas.** El proyecto del repositorio usa `PA2`, que **en la WeAct V1.0 no sale a los conectores** (solo va a una resistencia de 100 kΩ y a un punto de prueba). Sin el cambio, las teclas `3`, `6`, `9` y `#` no se pueden cablear.
-  >
-  >Si lo importaste: abre `MatrixKeypad.syscfg`, entra en `GPIO` > `COLUMNS` > `C3`, pon `Assigned Pin` en **`12`**, guarda y compila. `main.c` funciona igual porque usa las macros de SysConfig; solo su comentario inicial seguirá diciendo `PA2`.
-
 ## 2. Configurar las Filas
   - En SysConfig, añade un módulo `GPIO` y ponle como nombre **`ROWS`**.
   - En `Group Pins`, pulsa `ADD` hasta tener cuatro pines y configúralos:
@@ -162,11 +157,14 @@ Añade otro módulo `GPIO` llamado **`COLUMNS`**, también con cuatro pines:
   | `Name` | `Direction` | `Internal Resistor` | `Assigned Port` | `Assigned Pin` | Pin del chip |
   |---|---|---|---|---|---|
   | `C4` | `Input` | `Pull-Up Resistor` | `PORTA` | `9` | 13 |
-  | `C3` | `Input` | `Pull-Up Resistor` | `PORTA` | `12` (el proyecto del repositorio trae `2`, ver el [paso 1](#1-crear-el-proyecto)) | 16 |
+  | `C3` | `Input` | `Pull-Up Resistor` | `PORTA` | `12` | 16 |
   | `C2` | `Input` | `Pull-Up Resistor` | `PORTA` | `3` | 7 |
   | `C1` | `Input` | `Pull-Up Resistor` | `PORTA` | `4` | 8 |
 
   `Internal Resistor` está dentro de `Digital IOMUX Features`, que viene plegado.
+
+  >[!Note]
+  >`C3` usa `PA12` y no `PA2`, que sería el consecutivo, porque en la WeAct V1.0 `PA2` no sale a los conectores.
 
   >[!Important]
   >La **pull-up es imprescindible** en las cuatro columnas. Sin ella, una columna sin tecla pulsada queda flotando y el programa detecta teclas que nadie ha presionado.
@@ -228,7 +226,7 @@ Compila con `Ctrl + B`. En `Debug/syscfg/ti_msp_dl_config.h` aparecen las macros
   | 4 | `R4` (fila `* 0 # D`) | `PA5` |
   | 5 | `C1` (columna `1 4 7 *`) | `PA4` |
   | 6 | `C2` (columna `2 5 8 0`) | `PA3` |
-  | 7 | `C3` (columna `3 6 9 #`) | `PA12` (después del cambio del [paso 1](#1-crear-el-proyecto)) |
+  | 7 | `C3` (columna `3 6 9 #`) | `PA12` |
   | 8 | `C4` (columna `A B C D`) | `PA9` |
 
   Los seis primeros van a pines consecutivos (`PA8` a `PA3`); **`C3` y `C4` rompen el orden**. En cada fila, intercala una resistencia de 330 Ω a 1 kΩ entre el pin y el teclado. El programa funciona sin ellas, pero protegen los pines si se pulsan dos teclas de la misma columna (ver [Limitaciones](#limitaciones)). El teclado no necesita alimentación ni `GND`.
@@ -418,7 +416,7 @@ openocd -f interface/cmsis-dap.cfg -c "cmsis-dap vid_pid 0x1a86 0x8012" \
         -c "program Debug/MatrixKeypad.out verify reset exit"
 ```
 
-Si importaste el proyecto del repositorio, también puedes usar su script, desde la raíz (después de cambiar `C3` y compilar):
+Si importaste el proyecto del repositorio, también puedes usar su script, desde la raíz:
 
 ```bash
 ./scripts/flash.sh MatrixKeypad
@@ -520,7 +518,7 @@ Después de pulsar `1`, `2`, `3`, `B`, `5`, `*`, `0` y `#`, la terminal muestra 
 - **No aparece nada en la terminal**: revisa la conexión del UART y el puerto (ver [Resultado Esperado del UART](/PerifericosBasicos/UART/README.md#resultado-esperado)).
 - **La interfaz aparece, pero ninguna tecla responde**: comprueba el cableado del teclado con el multímetro.
 - **Aparecen teclas sin tocar nada**: falta la pull-up en alguna columna.
-- **No responde una fila o una columna entera** (por ejemplo `A`, `B`, `C` y `D`): ese cable está suelto o en otro pin. Con la cuarta columna, comprueba que `C4` va a `PA9`. Con la tercera (`3`, `6`, `9` y `#`), que cambiaste `C3` a `PA12` en SysConfig ([paso 1](#1-crear-el-proyecto)).
+- **No responde una fila o una columna entera** (por ejemplo `A`, `B`, `C` y `D`): ese cable está suelto o en otro pin. Con la cuarta columna, comprueba que `C4` va a `PA9`. Con la tercera (`3`, `6`, `9` y `#`), que `C3` va a `PA12`.
 - **Pulsas `2` y aparece `4`**: las filas y las columnas están intercambiadas.
 - **Pulsas `1` y aparece `D`**: el conector del teclado está al revés.
 - **La pantalla se desplaza o los recuadros se repiten**: la ventana tiene menos de 35 filas.

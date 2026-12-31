@@ -3,7 +3,7 @@
  * @brief   MatrixKeypad: teclado matricial 4x4 con salida por UART en la WeAct MSPM0G3507.
  *
  * - Filas (salidas push-pull): R1 = PA8, R2 = PA7, R3 = PA6, R4 = PA5.
- * - Columnas (entradas con pull-up interna): C1 = PA4, C2 = PA3, C3 = PA2, C4 = PA9.
+ * - Columnas (entradas con pull-up interna): C1 = PA4, C2 = PA3, C3 = PA12, C4 = PA9.
  * - UART_0 (UART0): TX = PA10, RX = PA11, a 115200 baudios, 8N1.
  *
  * El programa escanea el teclado con anti-rebote por software y dibuja en la terminal

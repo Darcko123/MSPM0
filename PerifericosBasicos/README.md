@@ -86,7 +86,7 @@ Los comandos de los tutoriales están escritos para **Linux** y suponen que inst
 2. En CCS, ve a `File` > `Import` > `Code Composer Studio` > `CCS Projects`.
 3. En `Select search-directory` elige la carpeta del tutorial (por ejemplo, `MSPM0/PerifericosBasicos/ButtonToggleLed`), marca el proyecto, **desmarca `Copy projects into workspace`** y pulsa `Finish`. Así trabajas sobre la carpeta del repositorio; si lo copias, `flash.sh` no encontrará lo que compiles.
 4. Compila con `Ctrl + B`. Se crea la carpeta `Debug/`, con el programa listo para grabar: `Debug/<Proyecto>.out`.
-5. Haz las conexiones de la sección *Conexiones Físicas* del tutorial y lee sus avisos. Dos proyectos piden un cambio antes de grabar: [MatrixKeypad](/PerifericosBasicos/MatrixKeypad/README.md#1-crear-el-proyecto) (el pin de una columna) y [PWM_Servo](/PerifericosBasicos/PWM/README.md#calibrar-el-servo) (los límites del servo).
+5. Haz las conexiones de la sección *Conexiones Físicas* del tutorial y lee sus avisos.
 6. Graba la placa. Desde una terminal abierta en la carpeta `MSPM0`:
    ```bash
    ./scripts/flash.sh ButtonToggleLed
