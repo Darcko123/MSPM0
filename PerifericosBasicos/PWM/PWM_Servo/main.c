@@ -10,8 +10,8 @@
 #include "ti_msp_dl_config.h"
 
 /* USER CODE BEGIN PD */
-#define SERVO_MIN_US   500U    /* Pulso para 0°.   Ajústalo a tu servo */
-#define SERVO_MAX_US   2500U   /* Pulso para 180°. Ajústalo a tu servo */
+#define SERVO_MIN_US   1000U   /* Pulso para 0°.   Ajústalo a tu servo */
+#define SERVO_MAX_US   2000U   /* Pulso para 180°. Ajústalo a tu servo */
 /* USER CODE END PD */
 
 /* USER CODE BEGIN PM */

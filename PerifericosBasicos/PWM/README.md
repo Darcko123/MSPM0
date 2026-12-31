@@ -222,6 +222,9 @@ $$CC = 500 + \acute{a}ngulo \times \frac{2500 - 500}{180}$$
 
 Cada grado son unos 11,1 µs, así que la resolución de 1 µs sobra.
 
+>[!Note]
+>La tabla usa el recorrido completo, de 500 a 2500 µs. El ejemplo arranca con unos límites más prudentes, de **1000 a 2000 µs**, para no forzar el servo. Con ellos, un servo típico gira la mitad (unos 90°) hasta que los amplíes al [calibrarlo](#calibrar-el-servo).
+
 # Configuración del Proyecto en CCS
 
 Los dos ejemplos se configuran igual. Solo cambian el periodo, el número de canales y el ciclo de trabajo inicial.
@@ -351,7 +354,7 @@ Compila con `Ctrl + B`. En `Debug/syscfg/ti_msp_dl_config.h` aparecen las macros
   >- No alimentes los servos desde el pin de 3,3 V de la placa. Al arrancar consumen cientos de mA y pueden reiniciar o dañar la placa.
   >- Une los **GND** de la fuente y de la placa. Sin un GND común, el servo no reconoce la señal.
   >- `PA26` y `PA27` no son tolerantes a 5 V: conecta a ellos solo el cable de señal.
-  >- Antes de grabar, ajusta los [límites del servo](#calibrar-el-servo). Se moverá en cuanto arranque el programa.
+  >- El servo se moverá en cuanto arranque el programa. Deja libre su recorrido.
 
   La mayoría de los servos de 5 V aceptan una señal de 3,3 V. Si el tuyo no responde, intercala un adaptador de niveles (un módulo que pasa la señal de 3,3 V a 5 V) en el cable de señal.
 
@@ -448,8 +451,8 @@ Está en [`main.c`](/PerifericosBasicos/PWM/PWM_Servo/main.c). Aquí se omiten l
 
 #define DELAY_MS(ms)   delay_cycles((CPUCLK_FREQ / 1000) * (ms))
 
-#define SERVO_MIN_US   500U    /* Pulso para 0°.   Ajústalo a tu servo */
-#define SERVO_MAX_US   2500U   /* Pulso para 180°. Ajústalo a tu servo */
+#define SERVO_MIN_US   1000U   /* Pulso para 0°.   Ajústalo a tu servo */
+#define SERVO_MAX_US   2000U   /* Pulso para 180°. Ajústalo a tu servo */
 
 static void Servo_SetAngle(GPTIMER_Regs *timer, DL_TIMER_CC_INDEX channel, uint32_t angle);
 
@@ -499,9 +502,9 @@ static void Servo_SetAngle(GPTIMER_Regs *timer, DL_TIMER_CC_INDEX channel, uint3
 - **Un ángulo mayor de 180 se limita.** Un pulso demasiado largo empuja el servo contra su tope mecánico, donde se calienta y puede dañarse.
 
 ## Calibrar el servo
-Los extremos de 500 y 2500 µs son los de la versión STM32, pero **no todos los servos los alcanzan**. Algunos llegan a su tope antes.
+El ejemplo trae valores prudentes: `SERVO_MIN_US` = `1000` y `SERVO_MAX_US` = `2000`. Para recorrer los 180° hay que ampliarlos hasta cerca de 500 y 2500 µs (los de la versión STM32), pero **no todos los servos los alcanzan**: algunos llegan a su tope antes.
 
-1. Empieza con valores prudentes: `SERVO_MIN_US` = `1000` y `SERVO_MAX_US` = `2000`.
+1. Graba el ejemplo tal cual y comprueba que los dos servos se mueven sin zumbar.
 2. Amplía cada límite en pasos de 50 µs y observa el servo en 0° y en 180°. Después de cada cambio hay que compilar y grabar de nuevo.
 3. Si zumba, vibra o se calienta en un extremo, está forzando el tope. Retrocede un paso.
 
@@ -511,7 +514,7 @@ Los extremos de 500 y 2500 µs son los de la versión STM32, pero **no todos los
 # Cargar el Programa en la Placa
 
 >[!Warning]
->**Antes de grabar `PWM_Servo` por primera vez:** los servos se mueven en cuanto termina la grabación o se reinicia la placa, y con los límites del ejemplo (500 y 2500 µs) algunos chocan con su tope. Deja libre su recorrido, pon los [límites prudentes](#calibrar-el-servo) (`1000U` y `2000U`) en `main.c` y **vuelve a compilar** con `Ctrl + B`.
+>Con `PWM_Servo`, los servos se mueven **en cuanto termina la grabación** o se reinicia la placa. Deja libre su recorrido antes de grabar.
 
 Compila el proyecto en CCS (`Ctrl + B`). Si importaste el proyecto del repositorio, usa su script, desde la raíz:
 
@@ -570,9 +573,11 @@ Para el otro ejemplo, cambia el nombre por `PWM_Servo`.
 
 | Paso | Servo 1 (`PA26`) | Servo 2 (`PA27`) |
 |---|---|---|
-| 1 | 0° (0,5 ms) | 180° (2,5 ms) |
+| 1 | 0° (1 ms) | 180° (2 ms) |
 | 2 | 90° (1,5 ms) | 90° (1,5 ms) |
-| 3 | 180° (2,5 ms) | 0° (0,5 ms) |
+| 3 | 180° (2 ms) | 0° (1 ms) |
+
+Hasta que [calibres los límites](#calibrar-el-servo), el giro real será menor: unos 90° entre los dos extremos.
 
 Con un osciloscopio, la frecuencia se mantiene cerca de 50 Hz y solo cambia el ancho del pulso.
 
